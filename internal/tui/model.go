@@ -13,6 +13,8 @@ import (
 	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
 	"github.com/kyleking/aragonite/diff"
+	"github.com/kyleking/aragonite/generated"
+	"github.com/kyleking/aragonite/highlight"
 	"github.com/kyleking/aragonite/keyusage"
 	"github.com/kyleking/aragonite/seen"
 	"github.com/kyleking/aragonite/tui/coach"
@@ -27,9 +29,7 @@ import (
 	"github.com/kyleking/second-look/internal/advisory"
 	"github.com/kyleking/second-look/internal/artifact"
 	"github.com/kyleking/second-look/internal/diag"
-	"github.com/kyleking/second-look/internal/generated"
 	"github.com/kyleking/second-look/internal/ghmd"
-	"github.com/kyleking/second-look/internal/highlight"
 	"github.com/kyleking/second-look/internal/plan"
 	"github.com/kyleking/second-look/internal/rate"
 	"github.com/kyleking/second-look/internal/shellrun"
@@ -252,7 +252,7 @@ type Model struct {
 	// mates is each paired line's partner on the other side, which a merged row
 	// draws the removed text from.
 	mates map[diff.LineRef]diff.Line
-	lexed map[string]map[diff.LineRef][]highlight.Span
+	lexed *highlight.Cache
 	// hunkRefs and hunkIDs are each hunk's read mark, rolled once per diff:
 	// hashing a hunk means reading its lines, so asking per hunk on every
 	// rebuild read the whole diff as many times as it has hunks.
@@ -506,7 +506,7 @@ func New(
 		width: minWidth, height: startHeight, folded: newFolded(),
 		hugeDiff: diffRows(d) >= asyncRows,
 		refined:  marks, reindented: reindented, moves: moves, mates: mates,
-		lexed:  map[string]map[diff.LineRef][]highlight.Span{},
+		lexed:  highlight.NewCache(d),
 		lexing: map[string]bool{},
 		lit:    map[string][][]highlight.Span{},
 		drawn:  opening,
@@ -523,7 +523,7 @@ func New(
 
 	m.takeShared(m.shared)
 	m.discover()
-	m.mech = mechanicalHunks(d, reindented)
+	m.mech = d.MechanicalHunks()
 	m.folded.foldMechanical(m.mech)
 	m.folded.foldResolved(m.threads)
 	m.replan()
@@ -1972,7 +1972,7 @@ func (m *Model) foldPart(r row, open bool) bool {
 	case r.gone > 0:
 		m.folded.gone[goneAt{r.path, r.gone}] = open
 	case r.hunk > 0:
-		m.folded.hunks[hunkAt{r.path, r.hunk}] = !open
+		m.folded.hunks[hunkAt{Path: r.path, Hunk: r.hunk}] = !open
 	default:
 		return m.setNote(r.comment, open)
 	}
@@ -2122,7 +2122,7 @@ func (m *Model) openPart(r row) bool {
 	case r.gone > 0:
 		return m.folded.gone[goneAt{r.path, r.gone}]
 	case r.hunk > 0:
-		return !m.folded.hunks[hunkAt{r.path, r.hunk}]
+		return !m.folded.hunks[hunkAt{Path: r.path, Hunk: r.hunk}]
 	}
 
 	return m.expanded(r.comment)
@@ -2573,7 +2573,7 @@ func (m *Model) allHunks() []seen.Ref {
 		m.hunkIDs = make(map[hunkAt]seen.ID, len(m.hunkRefs))
 
 		for _, ref := range m.hunkRefs {
-			m.hunkIDs[hunkAt{ref.Path, ref.Hunk}] = ref.ID
+			m.hunkIDs[hunkAt{Path: ref.Path, Hunk: ref.Hunk}] = ref.ID
 		}
 	}
 
@@ -2585,7 +2585,7 @@ func (m *Model) allHunks() []seen.Ref {
 func (m *Model) hunkID(path string, hunk int) seen.ID {
 	m.allHunks()
 
-	return m.hunkIDs[hunkAt{path, hunk}]
+	return m.hunkIDs[hunkAt{Path: path, Hunk: hunk}]
 }
 
 // shownHunks is every hunk the frame is currently showing, which is every hunk
@@ -4078,7 +4078,7 @@ func (m *Model) readHunks() map[hunkAt]bool {
 
 	for _, ref := range m.allHunks() {
 		if m.read.Has(ref.ID) {
-			out[hunkAt{path: ref.Path, hunk: ref.Hunk}] = true
+			out[hunkAt{Path: ref.Path, Hunk: ref.Hunk}] = true
 		}
 	}
 
@@ -4089,7 +4089,7 @@ func (m *Model) readHunks() map[hunkAt]bool {
 // finds what is left rather than counting glyphs down the margin. It is the
 // idea worth taking from nightfox's dim_inactive.
 func (m *Model) behind(r row) bool {
-	return r.hunk != 0 && m.done[hunkAt{path: r.path, hunk: r.hunk}]
+	return r.hunk != 0 && m.done[hunkAt{Path: r.path, Hunk: r.hunk}]
 }
 
 func (m *Model) moveBy(n int) {

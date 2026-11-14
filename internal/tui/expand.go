@@ -39,7 +39,7 @@ func (m *Model) grow(by int) tea.Cmd {
 		return nil
 	}
 
-	at := hunkAt{r.path, r.hunk}
+	at := hunkAt{Path: r.path, Hunk: r.hunk}
 
 	want := max(0, m.around[at]+by)
 	if want == m.around[at] {
@@ -153,7 +153,7 @@ func (m *Model) absorbBlob(msg blobMsg) {
 // being read: a line outside the hunk has no number in the diff at all, and
 // inventing one would be a number that lies.
 func (m *Model) surround(path string, hunk, from, to int) ([]row, []row) {
-	n := m.around[hunkAt{path, hunk}]
+	n := m.around[hunkAt{Path: path, Hunk: hunk}]
 
 	lines, ok := m.blobs[path]
 	if n == 0 || !ok {

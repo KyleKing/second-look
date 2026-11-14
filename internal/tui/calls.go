@@ -6,9 +6,9 @@ import (
 
 	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
+	"github.com/kyleking/aragonite/highlight"
 
 	"github.com/kyleking/second-look/internal/diag"
-	"github.com/kyleking/second-look/internal/highlight"
 	"github.com/kyleking/second-look/internal/threads"
 )
 

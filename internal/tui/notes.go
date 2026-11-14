@@ -3,11 +3,11 @@ package tui
 import (
 	"strings"
 
+	"github.com/kyleking/aragonite/highlight"
 	"github.com/kyleking/aragonite/tui/glyph"
 
 	"github.com/kyleking/second-look/internal/artifact"
 	"github.com/kyleking/second-look/internal/ghmd"
-	"github.com/kyleking/second-look/internal/highlight"
 	"github.com/kyleking/second-look/internal/threads"
 )
 

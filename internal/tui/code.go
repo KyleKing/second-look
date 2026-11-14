@@ -142,7 +142,7 @@ func (s screen) codeRows(f *diff.File, want map[int]bool, c codeCtx) []row {
 			run = nil
 			hunk = ln.Hunk
 			hide = c.lay.hide.skip != nil && c.lay.hide.skip(p, hunk)
-			shut := c.lay.fold.hunks[hunkAt{p, hunk}]
+			shut := c.lay.fold.hunks[hunkAt{Path: p, Hunk: hunk}]
 
 			switch {
 			case hide:
@@ -192,7 +192,7 @@ func (s screen) codeRows(f *diff.File, want map[int]bool, c codeCtx) []row {
 func (screen) hunkHead(p string, hunk int, shut bool, c codeCtx) row {
 	head := row{kind: rowHunk, text: codeHeader(c.d, hunk), path: p, comment: -1, hunk: hunk, folded: shut}
 	if shut {
-		if why := c.lay.mech[hunkAt{p, hunk}]; why != "" {
+		if why := c.lay.mech[hunkAt{Path: p, Hunk: hunk}]; why != "" {
 			head.text += "  " + why
 		}
 		head.text += "  "

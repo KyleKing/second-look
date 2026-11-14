@@ -3,8 +3,7 @@ package tui
 import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/kyleking/aragonite/diff"
-
-	"github.com/kyleking/second-look/internal/highlight"
+	"github.com/kyleking/aragonite/highlight"
 )
 
 // lexAsyncLines is the size of a file's diff, in lines, past which its grammar
@@ -14,11 +13,10 @@ import (
 // grammar takes: 170 ms on a 4,000-line file, the whole of opening it.
 const lexAsyncLines = 400
 
-// lexedMsg is one file's grammar, read off the input goroutine from d.
+// lexedMsg says one file's grammar has landed in cache.
 type lexedMsg struct {
-	diff  *diff.Diff
+	cache *highlight.Cache
 	path  string
-	spans map[diff.LineRef][]highlight.Span
 }
 
 // fileNamed is the file of d at path, or nil.
@@ -81,7 +79,7 @@ func (m *Model) lexAhead() tea.Cmd {
 	var cmds []tea.Cmd
 
 	for p := range want {
-		if _, done := m.lexed[p]; done || m.lexing[p] {
+		if _, ready := m.lexed.Peek(p, diff.Line{}); ready || m.lexing[p] {
 			continue
 		}
 
@@ -90,22 +88,21 @@ func (m *Model) lexAhead() tea.Cmd {
 		}
 
 		m.lexing[p] = true
-		d, path := m.diff, p
+		done, msg := m.lexed.Start(p), lexedMsg{cache: m.lexed, path: p}
 		cmds = append(cmds, func() tea.Msg {
-			return lexedMsg{diff: d, path: path, spans: lexFile(d, path)}
+			<-done
+
+			return msg
 		})
 	}
 
 	return tea.Batch(cmds...)
 }
 
-// applyLexed keeps a file's grammar, unless the screen has moved on to
+// applyLexed marks a file's lex finished, unless the screen has moved on to
 // another diff since it was asked for.
 func (m *Model) applyLexed(msg lexedMsg) {
-	if msg.diff != m.diff {
-		return
+	if msg.cache == m.lexed {
+		delete(m.lexing, msg.path)
 	}
-
-	delete(m.lexing, msg.path)
-	m.lexed[msg.path] = msg.spans
 }

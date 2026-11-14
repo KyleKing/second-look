@@ -115,7 +115,7 @@ flowchart LR
 | `internal/artifact` | The prepared review: schema, anchors, the store, and the caches keyed by head |
 | `internal/post` | The anchor guard and the single review request |
 | `internal/diag` | Language-server and `[[check]]` notes, placed against the diff |
-| `aragonite` | Shared Go layer: `forge`, `vcs`, `cache`, `filter`, and `tui/` widgets |
+| `aragonite` | Shared Go layer: `forge`, `vcs`, `cache`, `filter`, `diff`, `highlight`, `generated`, and `tui/` widgets |
 
 About forty smaller packages sit under `internal/`, each with one job described in its package comment. `internal/get` prepares a review, `internal/plan` and `internal/order` decide the reading order, `internal/conversations` is the second queue, and `internal/acp` speaks to a local agent.
 
@@ -125,7 +125,7 @@ Opening a staged review reads those files and makes one network call, which chec
 
 ### Shared code
 
-aragonite holds what gh-repo-dashboard and second-look both need: the GitHub client, git and jj behind one interface, a TTL cache with a disk layer, the filter engine, and the table and pane widgets. The two tools keep separate inboxes because they answer different questions. gh-repo-dashboard asks what state my repositories are in, and second-look asks what review I owe. `go.mod` pins a released aragonite version, and `mise run verify-released` builds and tests with `GOWORK=off` to prove the consumer works against the published version and not a sibling checkout.
+aragonite holds what gh-repo-dashboard and second-look both need: the GitHub client, git and jj behind one interface, a TTL cache with a disk layer, the filter engine, the diff parser with its syntax highlighting and generated-file patterns, and the table and pane widgets. The two tools keep separate inboxes because they answer different questions. gh-repo-dashboard asks what state my repositories are in, and second-look asks what review I owe. `go.mod` pins a released aragonite version, and `mise run verify-released` builds and tests with `GOWORK=off` to prove the consumer works against the published version and not a sibling checkout.
 
 ## What it does not do
 

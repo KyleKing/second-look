@@ -13,10 +13,9 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/colorprofile"
 	"github.com/kyleking/aragonite/diff"
+	"github.com/kyleking/aragonite/highlight"
 	"github.com/kyleking/aragonite/tui/skin"
 	"github.com/kyleking/aragonite/tui/theme"
-
-	"github.com/kyleking/second-look/internal/highlight"
 )
 
 // look is how a line of the diff is drawn. Side by side and the grammar are
@@ -762,14 +761,7 @@ func refOf(path string, l diff.Line) diff.LineRef {
 	return diff.LineRef{Path: path, Kind: l.Kind, Old: l.Old, New: l.New}
 }
 
-// spansFor is the grammar's reading of one line, lexed with the rest of its
-// file the first time any of it is drawn and kept after that.
-//
-// The diff's copy of the file rather than the file itself is what there is to
-// lex, which is also what makes the rich renderer work on a review prepared
-// with no checkout. Lexing the whole file's hunks together lets the grammar
-// carry state across them, so the only state lost is above the file's first
-// hunk; the caveat says so.
+// spansFor is the grammar's reading of one line.
 //
 // A file too long to lex inside a frame is lexed off the input goroutine
 // (lexAhead), and draws without its grammar until the answer lands.
@@ -778,66 +770,15 @@ func (m *Model) spansFor(r row, l diff.Line) []highlight.Span {
 		return m.spansIn(l.New)
 	}
 
-	read, ok := m.lexed[r.path]
-	if !ok {
-		if m.lexLater(r.path) {
-			return nil
-		}
-
-		read = lexFile(m.diff, r.path)
-		m.lexed[r.path] = read
+	if spans, ready := m.lexed.Peek(r.path, l); ready {
+		return spans
 	}
 
-	return read[refOf(r.path, l)]
-}
-
-// lexFile lexes both sides of a file's diff as whole texts and hands each line
-// back its own spans. The two sides are lexed apart because a patch interleaves
-// them, and a removed line followed by the line that replaced it is not a
-// program either side of it would recognize.
-//
-// It reads nothing but d, which is never written after it is parsed, so it
-// runs off the input goroutine as safely as on it.
-func lexFile(d *diff.Diff, path string) map[diff.LineRef][]highlight.Span {
-	file := fileNamed(d, path)
-	if file == nil {
+	if m.lexLater(r.path) {
 		return nil
 	}
 
-	var before, after []string
-	for _, l := range file.Lines {
-		switch l.Kind {
-		case diff.KindRemove:
-			before = append(before, l.Text)
-		case diff.KindAdd:
-			after = append(after, l.Text)
-		default:
-			before = append(before, l.Text)
-			after = append(after, l.Text)
-		}
-	}
-
-	lexedBefore, lexedAfter := highlight.Lines(path, before), highlight.Lines(path, after)
-
-	out := map[diff.LineRef][]highlight.Span{}
-	oldAt, newAt := 0, 0
-
-	for _, l := range file.Lines {
-		switch l.Kind {
-		case diff.KindRemove:
-			out[refOf(path, l)] = spanAt(lexedBefore, oldAt)
-			oldAt++
-		case diff.KindAdd:
-			out[refOf(path, l)] = spanAt(lexedAfter, newAt)
-			newAt++
-		default:
-			out[refOf(path, l)] = spanAt(lexedAfter, newAt)
-			oldAt++
-			newAt++
-		}
-	}
-
-	return out
+	return m.lexed.Spans(r.path, l)
 }
 
 func spanAt(lexed [][]highlight.Span, at int) []highlight.Span {

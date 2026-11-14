@@ -10,9 +10,9 @@ import (
 	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
+	"github.com/kyleking/aragonite/highlight"
 
 	"github.com/kyleking/second-look/internal/diag"
-	"github.com/kyleking/second-look/internal/highlight"
 )
 
 // nameLetters label the names on a line, home row first. The j and k that walk

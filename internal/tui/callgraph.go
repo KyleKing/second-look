@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/kyleking/second-look/internal/highlight"
+	"github.com/kyleking/aragonite/highlight"
 )
 
 // The call graph's grid. Every side draws at most graphSide rows and scrolls

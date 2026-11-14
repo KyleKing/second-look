@@ -5,8 +5,8 @@ import (
 	"slices"
 
 	"github.com/kyleking/aragonite/diff"
+	"github.com/kyleking/aragonite/generated"
 
-	"github.com/kyleking/second-look/internal/generated"
 	"github.com/kyleking/second-look/internal/order"
 	"github.com/kyleking/second-look/internal/plan"
 )
@@ -324,7 +324,7 @@ func (m *Model) here() where {
 
 	r := m.screen.rows[m.cursor]
 	w := where{
-		comment: r.comment, at: hunkAt{r.path, r.hunk}, kind: r.kind,
+		comment: r.comment, at: hunkAt{Path: r.path, Hunk: r.hunk}, kind: r.kind,
 		line: r.line, thread: r.thread, note: r.note, block: r.block, text: r.text,
 	}
 
@@ -336,9 +336,9 @@ func (m *Model) here() where {
 
 	w.near = w.at
 
-	for i := m.cursor; w.near.hunk == 0 && i < len(m.screen.rows); i++ {
+	for i := m.cursor; w.near.Hunk == 0 && i < len(m.screen.rows); i++ {
 		if below := &m.screen.rows[i]; below.hunk > 0 {
-			w.near = hunkAt{below.path, below.hunk}
+			w.near = hunkAt{Path: below.path, Hunk: below.hunk}
 		}
 	}
 
@@ -348,7 +348,7 @@ func (m *Model) here() where {
 // same is whether a row is the row the cursor was on, read by what it is about
 // rather than the marks a pass or a fold can set on it since.
 func same(r row, w where) bool {
-	return r.kind == w.kind && r.path == w.at.path && r.hunk == w.at.hunk &&
+	return r.kind == w.kind && r.path == w.at.Path && r.hunk == w.at.Hunk &&
 		r.line == w.line && r.comment == w.comment && r.thread == w.thread &&
 		r.note == w.note && r.block == w.block && r.text == w.text
 }
@@ -366,7 +366,7 @@ func (m *Model) find(was where) int {
 			return i
 		case same(*r, was):
 			return i
-		case best < 0 && r.hunk > 0 && hunkAt{r.path, r.hunk} == was.near:
+		case best < 0 && r.hunk > 0 && hunkAt{Path: r.path, Hunk: r.hunk} == was.near:
 			best = i
 		}
 	}

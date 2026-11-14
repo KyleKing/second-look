@@ -2,9 +2,9 @@ package tui
 
 import (
 	"github.com/kyleking/aragonite/diff"
+	"github.com/kyleking/aragonite/generated"
 	"github.com/kyleking/aragonite/seen"
 
-	"github.com/kyleking/second-look/internal/generated"
 	"github.com/kyleking/second-look/internal/order"
 	"github.com/kyleking/second-look/internal/plan"
 	"github.com/kyleking/second-look/internal/rate"
@@ -48,9 +48,9 @@ func planHunks(readings []structure.Reading, refs []hunkAt, made generated.Set) 
 
 	for i, at := range refs {
 		h := order.Hunk{
-			Ref:  order.Ref{Path: at.path, Hunk: at.hunk},
-			Dir:  dirOf(at.path),
-			Made: made.Match(at.path),
+			Ref:  order.Ref{Path: at.Path, Hunk: at.Hunk},
+			Dir:  dirOf(at.Path),
+			Made: made.Match(at.Path),
 		}
 
 		if i < len(readings) && readings[i].Parsed {
@@ -71,7 +71,7 @@ func hunkRefs(d *diff.Diff) []hunkAt {
 	out := make([]hunkAt, len(refs))
 
 	for i, r := range refs {
-		out[i] = hunkAt{r.Path, r.Hunk}
+		out[i] = hunkAt{Path: r.Path, Hunk: r.Hunk}
 	}
 
 	return out

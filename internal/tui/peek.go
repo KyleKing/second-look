@@ -8,9 +8,9 @@ import (
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/kyleking/aragonite/highlight"
 
 	"github.com/kyleking/second-look/internal/diag"
-	"github.com/kyleking/second-look/internal/highlight"
 )
 
 // kept is how many trailing parts of a path outside the checkout a site names.

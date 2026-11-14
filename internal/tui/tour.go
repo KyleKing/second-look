@@ -418,7 +418,7 @@ func stopRefs(s plan.Stop) []order.Ref { return []order.Ref{s.Ref} }
 
 func (m *Model) readAll(refs []order.Ref) bool {
 	for _, r := range refs {
-		if !m.done[hunkAt{r.Path, r.Hunk}] {
+		if !m.done[hunkAt{Path: r.Path, Hunk: r.Hunk}] {
 			return false
 		}
 	}

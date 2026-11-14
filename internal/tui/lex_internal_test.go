@@ -7,6 +7,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/kyleking/aragonite/diff"
+	"github.com/kyleking/aragonite/highlight"
 )
 
 // longGo is a new Go file of n lines, long enough past lexAsyncLines that its
@@ -34,18 +35,20 @@ func TestSpansFor_LongFileLexesBehindTheFrame(t *testing.T) {
 
 	m := model(t, longGo(path, 2*lexAsyncLines), nil)
 	r := m.screen.rows[firstCode(t, m)]
+	// Opening started a lex that may already have landed, so start over cold.
+	m.lexed, m.lexing = highlight.NewCache(m.diff), map[string]bool{}
 
-	if spans := m.spansFor(r, r.line); spans != nil || !m.lexing[path] {
-		t.Fatalf("before the lex lands: spans %v, lexing %v; want none, in flight", spans, m.lexing[path])
+	if spans := m.spansFor(r, r.line); spans != nil || !m.lexWanted[path] {
+		t.Fatalf("before the lex lands: spans %v, wanted %v; want none, asked for", spans, m.lexWanted[path])
 	}
 
 	_ = m.Frame()
 
-	if _, done := m.lexed[path]; done {
+	if _, ready := m.lexed.Peek(path, r.line); ready {
 		t.Fatal("a frame lexed the long file where it was drawn")
 	}
 
-	m.Update(lexedMsg{diff: m.diff, path: path, spans: lexFile(m.diff, path)})
+	m.Update(m.lexAhead()())
 
 	if spans := m.spansFor(r, r.line); len(spans) == 0 || m.lexing[path] {
 		t.Errorf("after the lex lands: spans %v, lexing %v; want the grammar's, done", spans, m.lexing[path])
@@ -70,12 +73,12 @@ func TestLexAhead_OncePerFileAndDropsAStaleAnswer(t *testing.T) {
 		t.Error("asking again started a lex already in flight")
 	}
 
-	old := m.diff
-	m.diff = diff.Parse([]byte(longGo(path, 2*lexAsyncLines)))
-	m.Update(lexedMsg{diff: old, path: path, spans: lexFile(old, path)})
+	old := m.lexed
+	m.lexed = highlight.NewCache(diff.Parse([]byte(longGo(path, 2*lexAsyncLines))))
+	m.Update(lexedMsg{cache: old, path: path})
 
-	if _, kept := m.lexed[path]; kept {
-		t.Error("kept a grammar read from a diff the screen no longer shows")
+	if !m.lexing[path] {
+		t.Error("an answer for a replaced diff cleared the new one's lex in flight")
 	}
 }
 

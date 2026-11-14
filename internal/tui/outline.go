@@ -64,7 +64,7 @@ func hunkSizes(d *diff.Diff) sizes {
 		p := filePath(&d.Files[i])
 
 		for _, l := range d.Files[i].Lines {
-			at := hunkAt{p, l.Hunk}
+			at := hunkAt{Path: p, Hunk: l.Hunk}
 			n := out[at]
 
 			switch l.Kind {
@@ -86,7 +86,7 @@ func (s sizes) of(refs []order.Ref) (int, int) {
 	added, removed := 0, 0
 
 	for _, r := range refs {
-		n := s[hunkAt{r.Path, r.Hunk}]
+		n := s[hunkAt{Path: r.Path, Hunk: r.Hunk}]
 		added += n[0]
 		removed += n[1]
 	}

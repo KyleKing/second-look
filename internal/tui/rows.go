@@ -7,11 +7,11 @@ import (
 	"strings"
 
 	"github.com/kyleking/aragonite/diff"
+	"github.com/kyleking/aragonite/highlight"
 	"github.com/kyleking/aragonite/tui/icons"
 
 	"github.com/kyleking/second-look/internal/artifact"
 	"github.com/kyleking/second-look/internal/diag"
-	"github.com/kyleking/second-look/internal/highlight"
 	"github.com/kyleking/second-look/internal/humanize"
 	"github.com/kyleking/second-look/internal/order"
 	"github.com/kyleking/second-look/internal/threads"
@@ -282,7 +282,7 @@ func (s screen) appendFile(dst []row, f *diff.File, at part, c fileCtx) []row {
 
 			// The tests walk the file, so they are asked once per hunk rather
 			// than once per line.
-			head, hide = hunkRow(c.d, c.lay, hunkAt{p, hunk}, span[hunk])
+			head, hide = hunkRow(c.d, c.lay, hunkAt{Path: p, Hunk: hunk}, span[hunk])
 
 			if head == nil {
 				folded++
@@ -505,7 +505,7 @@ func (m *Model) otherEnd() {
 // current fold level hides has no row at all and is counted instead; one folded
 // by hand keeps its row and says so.
 func hunkRow(d *diff.Diff, lay layout, at hunkAt, span [2]int) (*row, bool) {
-	if lay.hide.skip != nil && lay.hide.skip(at.path, at.hunk) {
+	if lay.hide.skip != nil && lay.hide.skip(at.Path, at.Hunk) {
 		return nil, true
 	}
 
@@ -517,7 +517,7 @@ func hunkRow(d *diff.Diff, lay layout, at hunkAt, span [2]int) (*row, bool) {
 
 		r := keyed(row{
 			kind: rowHunk, text: spanWord(span) + why,
-			path: at.path, comment: noComment, hunk: at.hunk, folded: true,
+			path: at.Path, comment: noComment, hunk: at.Hunk, folded: true,
 		}, openVerb)
 
 		return &r, true
@@ -526,8 +526,8 @@ func hunkRow(d *diff.Diff, lay layout, at hunkAt, span [2]int) (*row, bool) {
 	// The row stays whatever it has to say, being what ]h and ]u walk and what
 	// carries the read mark.
 	return &row{
-		kind: rowHunk, comment: noComment, path: at.path, hunk: at.hunk,
-		text: strings.TrimPrefix(hunkContext(hunkHeader(d, at.hunk)), "  "),
+		kind: rowHunk, comment: noComment, path: at.Path, hunk: at.Hunk,
+		text: strings.TrimPrefix(hunkContext(hunkHeader(d, at.Hunk)), "  "),
 	}, false
 }
 
@@ -557,7 +557,7 @@ func mergedHunk(f *diff.File, at part, c fileCtx, span map[int][2]int) int {
 		return 0
 	}
 
-	head, _ := hunkRow(c.d, c.lay, hunkAt{filePath(f), only}, span[only])
+	head, _ := hunkRow(c.d, c.lay, hunkAt{Path: filePath(f), Hunk: only}, span[only])
 	if head == nil || head.text != "" {
 		return 0
 	}

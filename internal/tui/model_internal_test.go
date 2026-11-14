@@ -444,7 +444,7 @@ func checkFoldLevelsHideWhatTheyName(t *testing.T) {
 	t.Helper()
 
 	m := model(t, onePatch, nil)
-	m.cosmetic = map[hunkAt]bool{{"pkg/read.go", 0}: true}
+	m.cosmetic = map[hunkAt]bool{{Path: "pkg/read.go", Hunk: 0}: true}
 
 	for _, tc := range []struct {
 		level foldLevel

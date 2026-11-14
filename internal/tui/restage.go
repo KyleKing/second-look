@@ -5,10 +5,9 @@ import (
 	"strconv"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/kyleking/aragonite/diff"
+	"github.com/kyleking/aragonite/highlight"
 
 	"github.com/kyleking/second-look/internal/diag"
-	"github.com/kyleking/second-look/internal/highlight"
 	"github.com/kyleking/second-look/internal/rate"
 	"github.com/kyleking/second-look/internal/structure"
 )
@@ -75,8 +74,8 @@ func (m *Model) applyRestaged(msg restagedMsg) tea.Cmd {
 	m.hunkRefs, m.hunkIDs = nil, nil
 	m.editSeq++
 	m.refined, m.reindented, m.moves, m.mates = m.diff.Paired()
-	m.mech = mechanicalHunks(m.diff, m.reindented)
-	m.lexed = map[string]map[diff.LineRef][]highlight.Span{}
+	m.mech = m.diff.MechanicalHunks()
+	m.lexed = highlight.NewCache(m.diff)
 	m.lexing, m.lexWanted = map[string]bool{}, nil
 	m.threads = msg.fresh.Threads
 	m.read = msg.fresh.Read

@@ -6,8 +6,7 @@ import (
 	"sync"
 
 	"charm.land/lipgloss/v2"
-
-	"github.com/kyleking/second-look/internal/highlight"
+	"github.com/kyleking/aragonite/highlight"
 )
 
 // brush is a style reduced to the escapes it opens and closes a run with, so

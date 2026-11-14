@@ -8,8 +8,8 @@ import (
 	"testing"
 
 	"github.com/kyleking/aragonite/diff"
+	"github.com/kyleking/aragonite/highlight"
 
-	"github.com/kyleking/second-look/internal/highlight"
 	"github.com/kyleking/second-look/internal/labels"
 )
 

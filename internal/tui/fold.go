@@ -6,8 +6,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/kyleking/aragonite/diff"
+	"github.com/kyleking/aragonite/generated"
 
-	"github.com/kyleking/second-look/internal/generated"
 	"github.com/kyleking/second-look/internal/rate"
 )
 
@@ -30,10 +30,7 @@ const (
 
 // hunkAt names one hunk across the diff, which is what a structural reading is
 // keyed by.
-type hunkAt struct {
-	path string
-	hunk int
-}
+type hunkAt = diff.HunkRef
 
 // goneAt names one run of removed lines by where it started in the file it came
 // from. The file that results carries none of them, so no line of it can.
@@ -62,7 +59,7 @@ func (m *Model) level() hider {
 		return hider{skip: m.diff.WhitespaceOnly, why: "whitespace only"}
 	case foldCosmetic:
 		return hider{why: "no code changed", skip: func(p string, h int) bool {
-			return m.diff.WhitespaceOnly(p, h) || m.cosmetic[hunkAt{p, h}]
+			return m.diff.WhitespaceOnly(p, h) || m.cosmetic[hunkAt{Path: p, Hunk: h}]
 		}}
 	case foldNone:
 		return hider{}
@@ -115,94 +112,6 @@ func (m *Model) compared(h hider) hider {
 	}}
 }
 
-// mechanicalHunks is the hunks a reader has nothing to check in: every changed
-// line a reindent of its pair, or the two sides identical once every space and
-// tab is gone. One of those has to cover the whole hunk, since a fold that
-// buries one real edit among the mechanical ones is worse than no fold. A moved
-// run stays open, because its ⇄ note and the jump to the other end only exist
-// while the hunk is drawn.
-func mechanicalHunks(d *diff.Diff, reindented map[diff.LineRef]bool) map[hunkAt]string {
-	tallies := map[hunkAt]*hunkTally{}
-
-	for i := range d.Files {
-		p := filePath(&d.Files[i])
-
-		for _, l := range d.Files[i].Lines {
-			if l.Kind == diff.KindContext || l.Hunk == 0 {
-				continue
-			}
-
-			at := hunkAt{p, l.Hunk}
-			t := tallies[at]
-
-			if t == nil {
-				t = &hunkTally{}
-				tallies[at] = t
-			}
-
-			t.count(l, reindented[refOf(p, l)])
-		}
-	}
-
-	out := map[hunkAt]string{}
-
-	for at, t := range tallies {
-		switch {
-		case t.indent == t.n:
-			out[at] = "reindent only"
-		case t.balanced() && d.WhitespaceOnly(at.path, at.hunk):
-			out[at] = "whitespace only"
-		}
-	}
-
-	return out
-}
-
-// hunkTally is what mechanicalHunks counts over one hunk's changed lines.
-//
-// A side's nonblank lines and the bytes left on them once spaces and tabs are
-// gone have to agree before the two sides can say the same things, and
-// checking that first keeps WhitespaceOnly, which sorts every line of the hunk,
-// off the hunks that plainly changed text.
-type hunkTally struct{ n, indent, added, removed, addedBytes, removedBytes int }
-
-func (t *hunkTally) count(l diff.Line, reindented bool) {
-	t.n++
-
-	if reindented {
-		t.indent++
-	}
-
-	switch solid := solidBytes(l.Text); {
-	case solid == 0:
-	case l.Kind == diff.KindAdd:
-		t.added++
-		t.addedBytes += solid
-	default:
-		t.removed++
-		t.removedBytes += solid
-	}
-}
-
-// balanced reports whether the two sides could be one another respaced.
-func (t *hunkTally) balanced() bool {
-	return t.added == t.removed && t.addedBytes == t.removedBytes
-}
-
-// solidBytes is how much of a line is left once every space, tab, and carriage
-// return is gone, the three WhitespaceOnly strips.
-func solidBytes(text string) int {
-	n := 0
-
-	for i := range len(text) {
-		if c := text[i]; c != ' ' && c != '\t' && c != '\r' {
-			n++
-		}
-	}
-
-	return n
-}
-
 // structureMsg carries the pass over every hunk. It runs once per diff and the
 // answer is kept, so t after the first press is a redraw.
 type structureMsg struct {
@@ -227,7 +136,7 @@ func readStructure(d *diff.Diff, made generated.Set) tea.Cmd {
 		at := make([]hunkAt, len(readings))
 
 		for i := range readings {
-			at[i] = hunkAt{refs[i].Path, refs[i].Hunk}
+			at[i] = hunkAt{Path: refs[i].Path, Hunk: refs[i].Hunk}
 			out[at[i]] = readings[i].Change.Cosmetic()
 		}
 
