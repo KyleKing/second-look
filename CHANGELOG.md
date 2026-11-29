@@ -1,3 +1,9 @@
+## v0.62.2 (2026-11-29)
+
+### Fix
+
+- use postflight_steps in the Homebrew cask
+
 ## v0.62.1 (2026-11-29)
 
 ### Fix
