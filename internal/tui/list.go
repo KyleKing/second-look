@@ -1067,13 +1067,18 @@ func (l *List) moved(msg tea.KeyPressMsg) bool {
 }
 
 // leave answers q and esc. Escape puts a narrowed queue back rather than
-// leaving, since a filter is a state to get out of; q means what it says either
-// way.
+// leaving, a repository focus first and then a filter; q means what it says
+// either way.
 func (l *List) leave(msg tea.KeyPressMsg) tea.Cmd {
 	if key.Matches(msg, l.keys.Back) {
 		// Esc backs out one level, as it does in jojo and jj-diff, and the
-		// queue is the top: past a filter it says how to leave rather than
-		// leaving, so esc pressed to dismiss something never ends the sitting.
+		// queue is the top: past a focus and a filter it says how to leave
+		// rather than leaving, so esc pressed to dismiss something never ends
+		// the sitting.
+		if l.focused != "" {
+			return l.unfocus()
+		}
+
 		if l.filter.on() {
 			l.clearFilter()
 

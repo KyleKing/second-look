@@ -115,7 +115,7 @@ func helpGroup() [][2]string {
 }
 
 func helpLeave() [][2]string {
-	return [][2]string{{"q, esc", "leave"}}
+	return [][2]string{{"esc", "clear a repository focus, then a filter"}, {"q", "quit"}}
 }
 
 // prose is the sentence or two a legend needs past its keys, as rows carrying

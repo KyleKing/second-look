@@ -610,18 +610,27 @@ func TestAQueueDrawsEachSectionAsItLands(t *testing.T) {
 	}
 }
 
-// q means what it says, and a filter is a state esc gets out of. They shared one
-// binding, so q cleared the filter instead of leaving and a pattern carrying a q
-// canceled itself as it was typed.
-func TestQuitLeavesAndEscapeClearsTheFilter(t *testing.T) {
+// q quits, and esc backs out of a repository focus, then a filter, and at the
+// top says how to leave rather than leaving.
+func TestQuitLeavesAndEscapeBacksOut(t *testing.T) {
 	t.Parallel()
 
 	l := list(t, func(tui.Action, *tui.Row) (string, bool, error) { return "", false, nil })
+	esc := func() {
+		t.Helper()
+
+		if _, cmd := l.Update(tea.KeyPressMsg{Code: tea.KeyEscape}); cmd != nil {
+			if _, quit := cmd().(tea.QuitMsg); quit {
+				t.Fatal("escape left the screen")
+			}
+		}
+	}
+
+	l.Update(tea.KeyPressMsg{Code: 'f', Text: "f"})
+	shows(t, l, []string{"kyleking/tlr#118"}, []string{"kyleking/wavez#7"})
 
 	// The pattern carries a q, which used to cancel the prompt as it was typed.
 	typeList(l, "/questions")
-	shows(t, l, []string{"showing 1 of 3", "two questions inline"}, nil)
-
 	l.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
 
 	_, cmd := l.Update(tea.KeyPressMsg{Code: 'q', Text: "q"})
@@ -633,11 +642,19 @@ func TestQuitLeavesAndEscapeClearsTheFilter(t *testing.T) {
 		t.Error("q on a filter answered with something other than leaving")
 	}
 
-	if _, cmd := l.Update(tea.KeyPressMsg{Code: tea.KeyEscape}); cmd != nil {
-		t.Error("escape on a filter left the screen")
+	esc()
+
+	if got := l.Focused(); got != "" {
+		t.Errorf("escape left the focus on %q", got)
 	}
 
+	shows(t, l, []string{"showing 1 of 3", "two questions inline"}, nil)
+
+	esc()
 	shows(t, l, []string{"kyleking/wavez#7"}, []string{"showing 1 of 3"})
+
+	esc()
+	shows(t, l, []string{"kyleking/wavez#7", "q quits"}, nil)
 }
 
 // counted is a loader that records how many times it was started, since a tab

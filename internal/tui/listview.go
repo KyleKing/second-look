@@ -409,7 +409,8 @@ func defaultListHelp() [][2]string {
 		{"R", "resolve the thread, or thumbs-up what cannot be resolved"},
 		{"o", "open it on GitHub"},
 		{refreshKey, "read the queue again"},
-		{"q, esc", "leave"},
+		{"esc", "clear a repository focus, then a filter"},
+		{"q", quitWord},
 		{},
 		{"", "● marks a conversation that moved since you last read it."},
 	}

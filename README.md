@@ -77,7 +77,7 @@ second-look shares one keymap with [jojo](https://github.com/KyleKing/jojo) and 
 | `ctrl+l` | restage | read the queue again |
 | `za` | fold or unfold this | show or hide the folded lane |
 | `:clean` | | drop staged reviews whose pull request finished (`:clean stale` too) |
-| `esc` | back out one level: a prompt, the legend, a peek, then the queue | clear the filter; at the top it says `q` quits |
+| `esc` | back out one level: a prompt, the legend, a peek, then the queue | clear a repository focus, then the filter; at the top it says `q` quits |
 | in a field | vim: `esc` to normal mode and again to leave, `enter` saves, `ctrl+j` new line, `ctrl+n` complete, `ctrl+e` `$EDITOR`, `ctrl+t` the agent's version, `ctrl+g` drop the restored edit (was `ctrl+r`, now redo) | |
 | `q` | leave the review | quit |
 
