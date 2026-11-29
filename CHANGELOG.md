@@ -1,3 +1,9 @@
+## v0.62.3 (2026-11-29)
+
+### Refactor
+
+- take highlight, generated, and mechanical hunk folds from aragonite
+
 ## v0.62.2 (2026-11-29)
 
 ### Fix
