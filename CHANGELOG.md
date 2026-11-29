@@ -1,3 +1,9 @@
+## v0.62.1 (2026-11-29)
+
+### Fix
+
+- **queue**: clear a repo focus on esc before the filter
+
 ## v0.62.0 (2026-11-25)
 
 ### Feat
