@@ -3,12 +3,12 @@
    
   ▌    ▾ internal/vcs/diff.go  +2 -1                                                                                  
          ▾ func Parse(r io.Reader) ([]Hunk, error) { ─────────────────────────────────────────────────────────────────
-    14       first := 1                                                                                               
-    15 +     lines, err := split(r)                                                                                   
-    16 +     if err != nil {                                                                                          
-    17       last := 4                                                                                                
-       ▾ internal/vcs/git.go                                                                                          
    stub · Code ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  
+  
+  
+  
+  
     enter        send the prompt; on a block, fold or open it
     up k         from the prompt to the transcript
     j k          the next or previous block, reading a tall one through first

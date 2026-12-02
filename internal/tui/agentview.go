@@ -19,7 +19,6 @@ import (
 // The pane's share of the frame in percent, focused and not.
 const (
 	agentShare = 85
-	agentFloor = 30
 	awayShare  = 28
 )
 
@@ -594,10 +593,10 @@ func (m *Model) awayRows() int {
 	return max(paneFloor+1, m.height*awayShare/percent)
 }
 
-// agentFrame gives the pane what its content needs, between a floor and its
-// full share, and the diff peek the rest.
+// agentFrame gives the focused pane its full share, however little it holds,
+// and the diff peek the rest.
 func (m *Model) agentFrame() []string {
-	pane := min(max(m.paneNeed(), m.height*agentFloor/percent), m.height*agentShare/percent)
+	pane := m.height * agentShare / percent
 	peek := m.height - frameRows - pane
 
 	if peek < 0 {
@@ -608,12 +607,6 @@ func (m *Model) agentFrame() []string {
 	out = append(out, m.agentPane(pane, true)...)
 
 	return append(out, m.agentFooter())
-}
-
-func (m *Model) paneNeed() int {
-	d := m.transcriptRows(true)
-
-	return 2 + len(d.rows) + len(m.pinnedLines(true)) + strings.Count(m.promptView(true), "\n") + 1
 }
 
 type drawn struct {
