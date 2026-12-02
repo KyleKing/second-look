@@ -46,7 +46,7 @@ Large diffs open on an outline that splits the change into chapters, with how mu
 ![Opening a chapter from the outline, marking hunks read with space and \]u, and the read strip moving on the outline](docs/images/read.gif)
 
 <p>
-<img src="docs/images/outline.png" width="49%" alt="The outline of a large second-look commit, with read strips and findings to judge per chapter">
+<img src="docs/images/outline.png" width="49%" alt="The outline of a large second-look commit, with each chapter's read progress and size">
 <img src="docs/images/calls.png" width="49%" alt="gc on a function in second-look's own code, with its callers and callees">
 </p>
 

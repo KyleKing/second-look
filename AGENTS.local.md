@@ -118,7 +118,7 @@ clip with ffmpeg. Each tape but `stills.tape` is one short clip of one task, wri
 `demo/scene.sh`, which puts `demo/forge/gh` ahead of the real one. That stand-in answers from
 seed files and refuses anything unrouted, so a recording reaches no network, needs no auth, and
 cannot touch a real review. `local.tape` and `stills.tape` run `second-look local` against this
-repository's own commits (`8cc3241`, `9066a8f`), so they need gopls on `PATH` and a clone that
+repository's own commits (`8cc3241`, `4db9520`), so they need gopls on `PATH` and a clone that
 still holds those commits; `local.tape` waits out gopls loading the project before it shows a
 frame, because the chapters reorder until then and the cursor would land on another function.
 Public fixture data and this repository's history only: a recording of a work repository would
