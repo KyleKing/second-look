@@ -1,3 +1,25 @@
+## v0.63.0 (2026-12-02)
+
+### Feat
+
+- **tui**: declutter the review screen and remove the review cost rating
+- **tui**: focus the agent pane at 85% height with foldable, navigable turns
+
+### Fix
+
+- **test**: drop a half-received escape sequence before marking the screen
+- **inbox**: draw any started review in the in progress lane
+- **inbox**: count a review with any comment, body, or read hunk as started
+- **tui**: hold the focused agent pane at 85% height
+- **inbox**: rank only reviews holding comments as started, so empty prefetched ones don't outrank priority
+- **tui**: fade without full color and show the position inside a tall agent block
+- **tui**: show chapter progress, honest folds, and a clearer header and card focus
+- **tui**: keep drafts, scroll tall blocks, and guard a live agent in the pane
+
+### Refactor
+
+- **tui**: clear lint findings on the review screen
+
 ## v0.62.4 (2026-12-02)
 
 ### Fix
