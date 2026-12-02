@@ -20,11 +20,11 @@ vcs ●────────────────────────�
 
 
  stub · Code · tab returns ─────────────────────────────────────────────────────
+            sample_test.go:12: got 1, want 0
         FAIL
     ▸ ✓ Read internal/vcs/diff.go:20
   ▾ One finding. total starts at 0 but the loop at internal/vcs/diff.go:20
     counts the header row, so an empty input reports 1.
-    
 
 ❯ talk to stub                                                                
  space read   za fold   ? help

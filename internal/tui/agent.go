@@ -184,12 +184,15 @@ func (m *Model) openAgent() {
 	m.agentOpen = true
 	m.agentOff = 0
 	m.agentView = paneView{folds: m.agentView.folds}
-	m.agentIn = m.newField("",
-		vimtext.WithID("agent"),
-		vimtext.WithPrompt("❯ "),
-		vimtext.WithPlaceholder("talk to "+m.agent.Name()),
-		vimtext.WithHeight(1, agentInputMax))
 	m.showing = nil
+
+	if m.agentIn == nil {
+		m.agentIn = m.newField("",
+			vimtext.WithID("agent"),
+			vimtext.WithPrompt("❯ "),
+			vimtext.WithPlaceholder("talk to "+m.agent.Name()),
+			vimtext.WithHeight(1, agentInputMax))
+	}
 }
 
 // agentHandoff is ctrl+t in the pane: the owed set goes over as the prompt,
@@ -371,44 +374,92 @@ func (m *Model) agentTurned(msg agentTurnMsg) {
 func (m *Model) agentKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	m.say("", false)
 
+	if m.agentView.help {
+		m.agentView.help = false
+
+		return m, nil
+	}
+
 	if key.Matches(msg, m.keys.SwitchPane) && m.agentView.chord == 0 {
 		m.agentView.away = true
 
 		return m, nil
 	}
 
-	if p := m.agent.Pending(); p != nil {
-		m.answerPermit(p, msg)
-
+	p := m.agent.Pending()
+	if p != nil && m.answerPermit(p, msg) {
 		return m, nil
 	}
+
+	var cmd tea.Cmd
 
 	switch {
 	case key.Matches(msg, m.keys.EndPane):
 		m.agent.Close()
-
-		return m, nil
 	case msg.String() == ctrlCKey:
-		m.agentOpen = false
-
-		return m.handleKey(msg)
+		cmd, _ = m.leaves(msg)
+	case m.restarts(msg):
+		cmd = m.askAgent()
 	case key.Matches(msg, m.keys.SendSet):
-		cmd := m.agentHandoff()
-
-		return m, cmd
+		cmd = m.agentHandoff()
 	case key.Matches(msg, m.keys.Interrupt):
-		cmd := m.interruptAgent()
-
-		return m, cmd
+		cmd = m.interruptAgent()
 	case m.agentView.browse:
 		m.browseKey(msg)
-
-		return m, nil
+	case p != nil:
+		m.agentView.browse = true
+		m.agentView.pick(m.agentBlocks(m.blockWidth()), maxBlocks)
+		m.browseKey(msg)
 	default:
-		cmd := m.promptPress(msg)
-
-		return m, cmd
+		cmd = m.promptPress(msg)
 	}
+
+	return m, cmd
+}
+
+func (m *Model) agentLive() bool {
+	return m.agent != nil && m.agentDead == nil &&
+		(m.agent.Pending() != nil || m.agent.Busy() || m.agentSending)
+}
+
+// holdsLeave keeps the first press of a leaving key while the agent is live,
+// saying why, and lets the same key's second press through.
+func (m *Model) disarm(armed string) {
+	if m.leaveArmed == armed {
+		m.leaveArmed = ""
+	}
+}
+
+func (m *Model) holdsLeave(k string) bool {
+	if !m.agentLive() || m.leaveArmed == k {
+		m.leaveArmed = ""
+
+		return false
+	}
+
+	m.leaveArmed = k
+
+	what := "is working"
+	if m.agent.Pending() != nil {
+		what = "is waiting on you"
+	}
+
+	m.say(m.agent.Name()+" "+what+" · "+k+" again leaves anyway", false)
+
+	return true
+}
+
+// restarts is enter at the prompt, or T with nothing typed, once the agent has ended.
+func (m *Model) restarts(msg tea.KeyPressMsg) bool {
+	if m.agentDead == nil {
+		return false
+	}
+
+	if m.agentView.browse {
+		return msg.String() == "T"
+	}
+
+	return msg.String() == enterKey || (msg.String() == "T" && m.agentIn.Value() == "")
 }
 
 func (m *Model) promptPress(msg tea.KeyPressMsg) tea.Cmd {
@@ -416,10 +467,9 @@ func (m *Model) promptPress(msg tea.KeyPressMsg) tea.Cmd {
 	case key.Matches(msg, m.keys.Transcript) && m.atPromptTop(msg):
 		m.agentView.browse = true
 		m.agentView.pick(m.agentBlocks(m.blockWidth()), maxBlocks)
-	case key.Matches(msg, m.keys.HalfUp):
-		m.agentOff += m.height * agentShare / percent / scrollHalf
-	case key.Matches(msg, m.keys.HalfDown):
-		m.agentOff = max(0, m.agentOff-m.height*agentShare/percent/scrollHalf)
+	case m.pages(msg):
+	case msg.String() == "?" && m.agentIn.Value() == "":
+		m.agentView.help = true
 	case key.Matches(msg, m.keys.DropQueued) && m.agentIn.Value() == "":
 		if n := len(m.agentQueue); n > 0 {
 			m.agentQueue = m.agentQueue[:n-1]
@@ -478,13 +528,17 @@ func (m *Model) leaveAgent() {
 	m.agentOpen = false
 }
 
-// answerPermit is the keyboard while an ask is up: a digit picks its option,
-// esc declines. Both are answers every adapter can take.
-func (m *Model) answerPermit(p *acp.Permit, msg tea.KeyPressMsg) {
+// answerPermit takes a digit, which picks its option, and esc, which declines.
+// Every other key goes to the pane, so the transcript reads before answering.
+func (m *Model) answerPermit(p *acp.Permit, msg tea.KeyPressMsg) bool {
 	switch {
 	case key.Matches(msg, m.keys.Back):
 		p.Decline()
 	case len(msg.Text) == 1 && msg.Text[0] >= '1' && int(msg.Text[0]-'0') <= len(p.Options):
 		p.Answer(p.Options[msg.Text[0]-'1'].ID)
+	default:
+		return false
 	}
+
+	return true
 }

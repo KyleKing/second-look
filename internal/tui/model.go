@@ -133,6 +133,9 @@ type Model struct {
 	agentSince   time.Time
 	agentCancel  context.CancelFunc
 	agentTicking bool
+	// leaveArmed is the leaving key pressed once while the agent was live,
+	// which leaves on its second press.
+	leaveArmed string
 	// draftText overrides the instruction T sends an agent over an empty
 	// review, where a config already has its own skill to point at by name.
 	draftText string
@@ -1181,6 +1184,8 @@ func (m *Model) overlayRoute(msg tea.KeyPressMsg) (tea.Model, tea.Cmd, bool) {
 }
 
 func (m *Model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
+	defer m.disarm(m.leaveArmed)
+
 	if !m.welcomeKey(msg) {
 		return m, nil
 	}
@@ -1474,8 +1479,12 @@ func (m *Model) leaves(msg tea.KeyPressMsg) (tea.Cmd, bool) {
 			return nil, true
 		}
 
+		if m.holdsLeave(msg.String()) {
+			return nil, true
+		}
+
 		esc := msg.String() == escKey
-		if esc && m.agentOpen && m.agent != nil {
+		if esc && m.agentOpen && m.agent != nil && !m.agentLive() {
 			m.agentOpen = false
 
 			return nil, true
@@ -1542,6 +1551,7 @@ func (m *Model) backToPane(msg tea.KeyPressMsg) bool {
 	}
 
 	m.agentView.away = false
+	m.say("", false)
 
 	return true
 }

@@ -447,6 +447,15 @@ func (m *Model) hints() []keyhint.Hint {
 	out = slices.DeleteFunc(out, func(h keyhint.Hint) bool { return !m.gate(h.Key).OK })
 	out = append(out, keyhint.Hint{Key: "?", What: "help", Priority: shedLast})
 
+	if m.agent != nil && m.agentDead == nil && m.agent.Pending() != nil {
+		k := keyOf(m.keys.Dispatch)
+		if m.agentOpen {
+			k = tabKey
+		}
+
+		out = append([]keyhint.Hint{{Key: k, What: "answer the agent", Priority: shedLast}}, out...)
+	}
+
 	return m.use.brighten(ctxReview, out)
 }
 

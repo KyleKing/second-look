@@ -6,7 +6,8 @@ jj-diff#42
  stub · Code ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 ▌ ▾ 11 tool calls · 1 failed · 1 thought   enter folds
       stub heard: story:internal/vcs/diff.go
-    ▸ The diff adds one file. Read it whole, then check how the loop …  2 lines
+      The diff adds one file. Read it whole, then check how the loop treats an
+      empty slice.
     ▸ ✓ Read internal/vcs/diff.go:5
     ▸ ✓ Read internal/vcs/diff.go:10
     ▸ ✓ Read internal/vcs/diff.go:15
@@ -24,7 +25,6 @@ jj-diff#42
     ▸ ✓ Read internal/vcs/diff.go:20
   ▾ One finding. total starts at 0 but the loop at internal/vcs/diff.go:20
     counts the header row, so an empty input reports 1.
-    
 
 ❯ talk to stub                                                                
- j/k block   enter/za fold   i/esc prompt   tab the diff
+ j/k block   ]]/[[ turn   i prompt   tab the diff   ? keys

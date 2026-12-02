@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -330,6 +331,129 @@ func TestAReopenedAgentPaneTakesALine(t *testing.T) {
 	if frame := plain(m.Frame()); !strings.Contains(frame, "❯ x") {
 		t.Errorf("the reopened prompt did not take the keystroke:\n%s", frame)
 	}
+
+	run.key(tea.KeyPressMsg{Code: tea.KeyEscape}) // insert to normal
+	run.key(tea.KeyPressMsg{Code: tea.KeyEscape})
+	run.key(letter('T'))
+
+	if frame := plain(m.Frame()); !strings.Contains(frame, "❯ x") {
+		t.Errorf("closing the pane dropped the unsent prompt:\n%s", frame)
+	}
+}
+
+// While the agent waits on an ask, the transcript still reads and only a digit
+// or esc answers; every way out holds for a second press and says why, and the
+// ask stays named on the diff at the narrowest frame.
+func TestALiveAgentHoldsTheExits(t *testing.T) {
+	t.Parallel()
+
+	run := openStub(t, 80)
+	m := run.m
+
+	run.typeLine("ask")
+	run.wait(func() bool { return strings.Contains(plain(m.Frame()), "1 Allow") })
+
+	run.key(letter('k'))
+
+	if frame := plain(m.Frame()); !strings.Contains(frame, "ANSWER") || !strings.Contains(frame, "1 Allow") {
+		t.Errorf("k during the ask did not read the transcript in the answer state:\n%s", frame)
+	}
+
+	run.key(tea.KeyPressMsg{Code: 'c', Mod: tea.ModCtrl})
+
+	if frame := plain(m.Frame()); !strings.Contains(frame, "ctrl+c again leaves anyway") {
+		t.Errorf("ctrl+c left a waiting agent on one press:\n%s", frame)
+	}
+
+	run.key(tea.KeyPressMsg{Code: tea.KeyTab})
+
+	frame := plain(m.Frame())
+	for _, want := range []string{"agent waiting", "tab answer the agent"} {
+		if !strings.Contains(frame, want) {
+			t.Errorf("the diff at 80 columns does not carry %q:\n%s", want, frame)
+		}
+	}
+
+	run.key(tea.KeyPressMsg{Code: tea.KeyEscape})
+
+	if frame := plain(m.Frame()); !strings.Contains(frame, "tab returns") ||
+		!strings.Contains(frame, "esc again leaves anyway") {
+		t.Errorf("esc on the diff closed the pane over a waiting agent:\n%s", frame)
+	}
+
+	run.key(tea.KeyPressMsg{Code: tea.KeyTab})
+	run.key(letter('1'))
+	run.wait(func() bool { return turnDone(m, "selected allow") })
+}
+
+// A block taller than the pane reads through: k climbs inside it before
+// leaving it, and the paging keys move the view in the transcript and at the
+// prompt alike.
+func TestATallBlockReadsThrough(t *testing.T) {
+	t.Parallel()
+
+	run := openStub(t, 80)
+	m := run.m
+
+	run.typeLine("lines:80")
+	run.wait(func() bool { return turnDone(m, "line number 80") })
+
+	shows := func(n int) bool {
+		return regexp.MustCompile(`(?m)line number ` + strconv.Itoa(n) + `\s*$`).MatchString(plain(m.Frame()))
+	}
+
+	run.key(tea.KeyPressMsg{Code: tea.KeyUp})
+
+	if !shows(80) || shows(1) {
+		t.Fatalf("up did not land on the tall answer's tail:\n%s", plain(m.Frame()))
+	}
+
+	for range 80 {
+		run.key(letter('k'))
+	}
+
+	if !shows(1) {
+		t.Errorf("k did not climb to the tall answer's head:\n%s", plain(m.Frame()))
+	}
+
+	for range 6 {
+		run.key(tea.KeyPressMsg{Code: tea.KeyPgDown})
+	}
+
+	if !shows(80) {
+		t.Errorf("pgdown did not page back down the transcript:\n%s", plain(m.Frame()))
+	}
+
+	run.key(letter('i'))
+
+	for range 12 {
+		run.key(tea.KeyPressMsg{Code: 'u', Mod: tea.ModCtrl})
+	}
+
+	if !shows(1) {
+		t.Errorf("ctrl+u at the prompt did not scroll the transcript:\n%s", plain(m.Frame()))
+	}
+}
+
+// Once the session ends, enter at the prompt starts it again.
+func TestEnterRestartsAnEndedAgent(t *testing.T) {
+	t.Parallel()
+
+	run := openStub(t)
+	m := run.m
+
+	run.key(tea.KeyPressMsg{Code: '\\', Mod: tea.ModCtrl})
+	run.wait(func() bool { return strings.Contains(plain(m.Frame()), "enter starts it again") })
+
+	run.key(tea.KeyPressMsg{Code: tea.KeyEnter})
+	run.wait(func() bool { return strings.Contains(plain(m.Frame()), "stub is listening") })
+
+	run.typeLine("fast:back")
+	run.wait(func() bool { return turnDone(m, "stub heard: fast:back") })
+
+	if !turnDone(m, "stub heard: fast:back") {
+		t.Errorf("the restarted agent did not take a line:\n%s", plain(m.Frame()))
+	}
 }
 
 // askedOverTheSession puts a question about a line to the live session, and
@@ -558,14 +682,16 @@ func TestAgentPaneFrames(t *testing.T) {
 			frames = append(frames, [2]string{"prompt", plain(m.Frame())})
 
 			run.key(tea.KeyPressMsg{Code: tea.KeyUp})
-			for _, k := range "kk" {
-				run.key(letter(k))
-			}
+			run.key(letter('k'))
 			run.key(tea.KeyPressMsg{Code: tea.KeyEnter})
 			frames = append(frames, [2]string{"browse", plain(m.Frame())})
 
 			run.key(tea.KeyPressMsg{Code: tea.KeyTab})
 			frames = append(frames, [2]string{"away", plain(m.Frame())})
+
+			run.key(tea.KeyPressMsg{Code: tea.KeyTab})
+			run.key(letter('?'))
+			frames = append(frames, [2]string{"keys", plain(m.Frame())})
 
 			for _, f := range frames {
 				t.Run(f[0], func(t *testing.T) {

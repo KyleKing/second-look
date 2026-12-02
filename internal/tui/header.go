@@ -92,7 +92,11 @@ func (m *Model) facts() []fact {
 	add(rankAuthor, m.about.Author)
 	add(rankLabels, labels.Tags(m.about.Labels))
 	add(rankJudge, m.judgeWord())
-	add(rankAgent, m.agentAsks())
+	if m.agent != nil && m.agentDead == nil && m.agent.Pending() != nil {
+		add(rankProblem, m.agentAsks())
+	} else {
+		add(rankAgent, m.agentAsks())
+	}
 	add(rankRead, m.readCount())
 
 	if m.newHead != "" {

@@ -13,7 +13,6 @@ import (
 	"github.com/charmbracelet/x/ansi"
 	"github.com/kyleking/aragonite/tui/glyph"
 	"github.com/kyleking/aragonite/tui/keyhint"
-	"github.com/kyleking/aragonite/tui/vimtext"
 
 	"github.com/kyleking/second-look/internal/acp"
 )
@@ -21,6 +20,7 @@ import (
 // The pane's share of the frame in percent, focused and not.
 const (
 	agentShare = 85
+	agentFloor = 30
 	awayShare  = 28
 )
 
@@ -37,6 +37,8 @@ const (
 	// A call's output keeps its tail, where a failure's error is.
 	detailKeep = 12
 	hintFloor  = 12
+	// Prose this short shows whole, since folding it hides nothing.
+	proseKeep = 3
 )
 
 const (
@@ -50,11 +52,19 @@ const (
 type paneView struct {
 	away   bool
 	browse bool
+	help   bool
 	sel    string
 	// at is where a selection whose block was folded away falls back to.
 	at    int
 	folds map[string]bool
 	chord rune
+	geo   paneGeo
+}
+
+// paneGeo is the focused pane's last frame, which scrolling reads.
+type paneGeo struct {
+	rows, room   int
+	starts, ends []int
 }
 
 func (v *paneView) open(id string, dflt bool) bool {
@@ -251,11 +261,15 @@ func (m *Model) promptBlock(you turnEntry, st turnState, end string, w int) pane
 		title: face.Render(lines[0]), text: you.e.Text,
 	}
 	b.open = m.agentView.open(b.id, st.live)
-	b.mark = m.foldMark(b, face.Render("› "))
+	b.mark = face.Render("› ")
 
 	var tail []string
-	if b.fold && !b.open {
-		tail = append(tail, m.styles.hunk.Render(plural(len(lines), "line")))
+
+	switch {
+	case b.fold && b.open:
+		tail = append(tail, m.styles.hintKey.Render(strings.TrimSpace(foldOpen)))
+	case b.fold:
+		tail = append(tail, m.styles.hintKey.Render(foldClosed)+m.styles.hunk.Render(plural(len(lines), "line")))
 	}
 
 	if !st.live {
@@ -296,7 +310,7 @@ func (m *Model) activityBlocks(you int, steps []turnEntry, st turnState, took ti
 	out := []paneBlock{head}
 
 	for _, s := range steps {
-		if head.open || (s.e.Kind == acp.Tool && s.e.Status == toolFailed) {
+		if head.open {
 			out = append(out, m.stepBlock(s, st, w))
 		}
 	}
@@ -380,7 +394,7 @@ func (m *Model) textBlock(b paneBlock, rows []string) paneBlock {
 		rows = []string{""}
 	}
 
-	b.fold = b.fold || (b.mark == "" && len(rows) > 1)
+	b.fold = b.fold || (b.mark == "" && len(rows) > proseKeep)
 	if !b.fold {
 		b.open = true
 	}
@@ -546,7 +560,7 @@ func (m *Model) drawnBlocks(blocks []paneBlock, w, sel int) ([]string, []int, []
 	for i := range blocks {
 		b := &blocks[i]
 		if b.gap {
-			rows = append(rows, "")
+			rows = append(rows, "  "+m.styles.behind.Render(strings.Repeat("─", w)))
 		}
 
 		gutter, hint := "  ", ""
@@ -581,8 +595,10 @@ func (m *Model) awayRows() int {
 	return max(paneFloor+1, m.height*awayShare/percent)
 }
 
+// agentFrame gives the pane what its content needs, between a floor and its
+// full share, and the diff peek the rest.
 func (m *Model) agentFrame() []string {
-	pane := m.height * agentShare / percent
+	pane := min(max(m.paneNeed(), m.height*agentFloor/percent), m.height*agentShare/percent)
 	peek := m.height - frameRows - pane
 
 	if peek < 0 {
@@ -593,6 +609,36 @@ func (m *Model) agentFrame() []string {
 	out = append(out, m.agentPane(pane, true)...)
 
 	return append(out, m.agentFooter())
+}
+
+func (m *Model) paneNeed() int {
+	d := m.transcriptRows(true)
+
+	return 2 + len(d.rows) + len(m.pinnedLines(true)) + strings.Count(m.promptView(true), "\n") + 1
+}
+
+type drawn struct {
+	rows         []string
+	starts, ends []int
+	sel          int
+}
+
+func (m *Model) transcriptRows(focused bool) drawn {
+	w := m.blockWidth()
+	if focused && m.agentView.help {
+		return drawn{rows: m.paneHelpRows(w), sel: -1}
+	}
+
+	blocks := m.agentBlocks(w)
+
+	sel := -1
+	if focused && m.agentView.browse {
+		sel = m.agentView.index(blocks)
+	}
+
+	rows, starts, ends := m.drawnBlocks(blocks, w, sel)
+
+	return drawn{rows: rows, starts: starts, ends: ends, sel: sel}
 }
 
 func (m *Model) quietTitle() string {
@@ -649,20 +695,25 @@ func (m *Model) agentPane(total int, focused bool) []string {
 	prompt := strings.Split(m.promptView(focused), "\n")
 	room := max(0, total-1-len(pinned)-len(prompt))
 
-	w := m.blockWidth()
-	blocks := m.agentBlocks(w)
+	d := m.transcriptRows(focused)
+	rows := d.rows
 
-	sel := -1
-	if focused && m.agentView.browse {
-		sel = m.agentView.index(blocks)
+	off := min(m.agentOff, max(0, len(rows)-room))
+
+	switch {
+	case focused && m.agentView.help:
+		off = 0
+	case focused:
+		m.agentOff = off
+		if d.sel >= 0 {
+			m.keepInView(len(rows), d.starts[d.sel], d.ends[d.sel], room)
+		}
+
+		off = m.agentOff
+		m.agentView.geo = paneGeo{rows: len(rows), room: room, starts: d.starts, ends: d.ends}
 	}
 
-	rows, starts, ends := m.drawnBlocks(blocks, w, sel)
-	if sel >= 0 {
-		m.keepInView(len(rows), starts[sel], ends[sel], room)
-	}
-
-	hi := max(0, len(rows)-m.agentOff)
+	hi := max(0, len(rows)-off)
 	lo := max(0, hi-room)
 
 	out := make([]string, 1, total)
@@ -692,17 +743,15 @@ func (m *Model) agentPane(total int, focused bool) []string {
 	return out
 }
 
+// keepInView shows the whole of a block that fits, and of a taller one keeps
+// the view inside it, so j and k can read it through.
 func (m *Model) keepInView(n, start, end, room int) {
-	hi := n - m.agentOff
-	lo := hi - room
-
-	switch {
-	case start < lo:
-		hi = start + room
-	case end > hi:
-		hi = min(end, start+room)
+	a, b := end, start+room
+	if a > b {
+		a, b = b, a
 	}
 
+	hi := min(max(n-m.agentOff, a), b)
 	m.agentOff = clamp(n-hi, n)
 }
 
@@ -727,7 +776,11 @@ func (m *Model) agentDivider(focused bool) string {
 	rule, face, badge := "─", m.styles.behind, ""
 	if focused {
 		rule, face = "━", m.styles.promptNow
-		if !m.agentView.browse {
+
+		switch {
+		case m.agent.Pending() != nil:
+			badge = m.styles.warn.Reverse(true).Bold(true).Render(" ANSWER ")
+		case !m.agentView.browse:
 			badge = m.agentIn.Badge()
 		}
 	} else {
@@ -751,7 +804,12 @@ func (m *Model) pinnedLines(focused bool) []string {
 
 	switch p := m.agent.Pending(); {
 	case m.agentDead != nil:
-		out = append(out, m.styles.warn.Render(cut("  the agent has ended · T starts it again", m.width)))
+		restart := enterKey
+		if m.agentView.browse {
+			restart = "T"
+		}
+
+		out = append(out, m.styles.warn.Render(cut("  the agent has ended · "+restart+" starts it again", m.width)))
 	case p != nil:
 		out = append(out, m.askLines(p, focused)...)
 	case m.agent.Busy() || m.agentSending:
@@ -797,7 +855,7 @@ func (m *Model) workingLine() string {
 
 func (m *Model) promptView(focused bool) string {
 	view := m.agentIn.View(max(1, m.width-agentPad))
-	if focused && !m.agentView.browse {
+	if focused && !m.agentView.browse && m.agent.Pending() == nil {
 		return view
 	}
 
@@ -831,65 +889,73 @@ func (m *Model) agentFooter() string {
 	return " " + status
 }
 
+// agentHints are the few keys that act now, and the key listing the rest.
 func (m *Model) agentHints() []keyhint.Hint {
-	hint := func(k, what string, priority int) keyhint.Hint {
-		return keyhint.Hint{Key: k, What: what, Priority: priority}
-	}
-
-	if p := m.agent.Pending(); p != nil {
-		return []keyhint.Hint{
-			hint(fmt.Sprintf("1-%d", len(p.Options)), "answer", shedLast),
-			hint(escKey, "decline", shedLast),
-			hint(tabKey, "the diff", shedLater),
-		}
+	hint := func(k, what string) keyhint.Hint {
+		return keyhint.Hint{Key: k, What: what, Priority: shedLater}
 	}
 
 	var out []keyhint.Hint
 
-	if m.agentView.browse {
+	switch p := m.agent.Pending(); {
+	case m.agentView.help:
+		return []keyhint.Hint{hint("any key", "closes")}
+	case p != nil:
 		out = append(out,
-			hint(walkKeys, "block", shedLater),
-			hint("enter/za", "fold", shedLast),
-			hint("zR/zM", "all", shedFirst),
-			hint("]]/[[", "turn", shedFirst))
-
-		blocks := m.agentBlocks(m.blockWidth())
-		if len(blocks) > 0 {
-			if _, ok := m.blockTarget(blocks[m.agentView.index(blocks)]); ok {
-				out = append(out, hint("o", "in the diff", shedLast))
-			}
-		}
-
-		out = append(out, hint("i/esc", "prompt", shedLater))
-	} else {
-		out = append(out,
-			hint(enterKey, "send", shedLast),
-			hint(upKey, "transcript", shedLast))
-	}
-
-	out = append(out, hint(tabKey, "the diff", shedLast))
-
-	if m.agentDead == nil {
+			hint(fmt.Sprintf("1-%d", len(p.Options)), "answer"),
+			hint(escKey, "decline"),
+			hint(walkKeys, "read"))
+	case m.agentView.browse:
+		out = append(out, hint(walkKeys, "block"), hint("]]/[[", "turn"), hint("i", "prompt"))
+	case m.agentDead != nil:
+		out = append(out, hint(enterKey, "restart"), hint(upKey, "transcript"))
+	default:
+		out = append(out, hint(enterKey, "send"), hint(upKey, "transcript"))
 		if m.agent.Busy() || m.agentSending {
-			out = append(out, hint(keyOf(m.keys.Interrupt), "interrupt", shedLast))
-		} else if m.agentView.browse {
-			out = append(out, hint(keyOf(m.keys.EndPane), "end", shedFirst))
-		}
-
-		if n := len(m.review.Todos()); n > 0 {
-			out = append(out, hint(keyOf(m.keys.SendSet), "hand "+plural(n, "todo"), shedLater))
-		} else if len(m.review.Comments) == 0 {
-			out = append(out, hint(keyOf(m.keys.SendSet), "ask for a draft", shedLater))
+			out = append(out, hint(keyOf(m.keys.Interrupt), "interrupt"))
 		}
 	}
 
-	if !m.agentView.browse {
-		leave := "leave"
-		if m.agentIn.Mode() == vimtext.Insert && m.vim {
-			leave = "normal"
-		}
+	out = append(out, hint(tabKey, "the diff"))
 
-		out = append(out, hint(escKey, leave, shedLater))
+	return append(out, keyhint.Hint{Key: "?", What: "keys", Priority: shedLast})
+}
+
+type paneKey struct{ keys, what string }
+
+func (m *Model) paneKeys() []paneKey {
+	return []paneKey{
+		{enterKey, "send the prompt; on a block, fold or open it"},
+		{"up k", "from the prompt to the transcript"},
+		{"j k", "the next or previous block, reading a tall one through first"},
+		{keyOf(m.keys.HalfUp), "half a page"},
+		{pgUpKey + " " + pgDownKey, "a page"},
+		{"]] [[", "the next or previous turn"},
+		{"za", "fold or open the block"},
+		{"zR zM", "open or fold every block"},
+		{"gg G", "the first or last block"},
+		{"o", "the file and line the block names, in the diff"},
+		{"i " + escKey, "back to the prompt"},
+		{tabKey, "between the pane and the diff"},
+		{keyOf(m.keys.SendSet), "hand over the todos, or ask for a draft"},
+		{keyOf(m.keys.Interrupt), "interrupt the turn"},
+		{keyOf(m.keys.EndPane), "end the session"},
+		{"1-9 " + escKey, "answer or decline what the agent asks"},
+	}
+}
+
+func (m *Model) paneHelpRows(w int) []string {
+	keys := m.paneKeys()
+
+	width := 0
+	for _, k := range keys {
+		width = max(width, textWidth(k.keys))
+	}
+
+	out := make([]string, 0, len(keys))
+	for _, k := range keys {
+		pad := strings.Repeat(" ", width-textWidth(k.keys)+tailGap)
+		out = append(out, "  "+cut(m.styles.hintKey.Render(k.keys)+pad+m.styles.context.Render(k.what), w))
 	}
 
 	return out
@@ -913,16 +979,19 @@ func (m *Model) browseKey(msg tea.KeyPressMsg) {
 		return
 	}
 
+	if by, ok := m.pageBy(msg); ok {
+		m.pageBrowse(blocks, at, by)
+
+		return
+	}
+
 	switch k := msg.String(); k {
 	case "j", downKey:
-		if at == len(blocks)-1 {
-			v.browse = false
-			m.agentOff = 0
-		} else {
-			v.pick(blocks, at+1)
-		}
+		m.walkDown(blocks, at)
 	case "k", upKey:
-		v.pick(blocks, at-1)
+		if !m.readInside(blocks, at, 1) {
+			v.pick(blocks, at-1)
+		}
 	case "G", endKey:
 		v.pick(blocks, len(blocks)-1)
 	case homeKey:
@@ -933,13 +1002,11 @@ func (m *Model) browseKey(msg tea.KeyPressMsg) {
 		v.chord = rune(k[0])
 	case "o":
 		m.showInDiff(blocks[at])
+	case "?":
+		v.help = true
 	case "i", "a", escKey:
 		v.browse = false
 		m.agentOff = 0
-	default:
-		if key.Matches(msg, m.keys.HalfUp) || key.Matches(msg, m.keys.HalfDown) {
-			m.halfStep(blocks, at, key.Matches(msg, m.keys.HalfUp))
-		}
 	}
 }
 
@@ -1015,23 +1082,106 @@ func (m *Model) stepTurn(blocks []paneBlock, at int, forward bool) {
 	}
 }
 
-func (m *Model) halfStep(blocks []paneBlock, at int, up bool) {
-	rows := 0
-	step := 1
+// walkDown reads a tall block through before stepping, and from the last block
+// steps back to the prompt.
+func (m *Model) walkDown(blocks []paneBlock, at int) {
+	switch {
+	case m.readInside(blocks, at, -1):
+	case at == len(blocks)-1:
+		m.agentView.browse = false
+		m.agentOff = 0
+	default:
+		m.agentView.pick(blocks, at+1)
+	}
+}
 
-	if up {
-		step = -1
+// pageBy is how far a paging key moves the view, positive toward the start.
+func (m *Model) pageBy(msg tea.KeyPressMsg) (int, bool) {
+	room := max(1, m.agentView.geo.room)
+
+	switch {
+	case key.Matches(msg, m.keys.HalfUp):
+		return max(1, room/scrollHalf), true
+	case key.Matches(msg, m.keys.HalfDown):
+		return -max(1, room/scrollHalf), true
+	case msg.String() == pgUpKey:
+		return room, true
+	case msg.String() == pgDownKey:
+		return -room, true
 	}
 
-	half := m.height * agentShare / percent / scrollHalf
+	return 0, false
+}
 
-	i := at
-	for i+step >= 0 && i+step < len(blocks) && rows < half {
-		i += step
-		rows += 1 + len(blocks[i].body)
+func (m *Model) scrollPane(by int) {
+	g := m.agentView.geo
+	m.agentOff = clamp(m.agentOff+by, max(0, g.rows-g.room))
+}
+
+func (m *Model) pages(msg tea.KeyPressMsg) bool {
+	by, ok := m.pageBy(msg)
+	if ok {
+		m.scrollPane(by)
 	}
 
-	m.agentView.pick(blocks, i)
+	return ok
+}
+
+// readInside scrolls a selected block taller than the view a row toward its
+// edge, and reports false once that edge shows.
+func (m *Model) readInside(blocks []paneBlock, at, by int) bool {
+	g := m.agentView.geo
+	if len(g.starts) != len(blocks) || g.ends[at]-g.starts[at] <= g.room {
+		return false
+	}
+
+	hi := g.rows - m.agentOff
+	next := min(max(hi-by, g.starts[at]+g.room), g.ends[at])
+
+	if next == hi {
+		return false
+	}
+
+	m.agentOff = g.rows - next
+
+	return true
+}
+
+// pageBrowse scrolls the view and keeps the selection on a block it shows.
+func (m *Model) pageBrowse(blocks []paneBlock, at, by int) {
+	m.scrollPane(by)
+
+	g := m.agentView.geo
+	if len(g.starts) != len(blocks) {
+		return
+	}
+
+	hi := g.rows - m.agentOff
+	lo := hi - g.room
+	shows := func(i int) bool {
+		if g.ends[i]-g.starts[i] > g.room {
+			return g.starts[i] < hi && g.ends[i] > lo
+		}
+
+		return g.starts[i] >= lo && g.ends[i] <= hi
+	}
+
+	if shows(at) {
+		return
+	}
+
+	for n := range blocks {
+		i := n
+		if by > 0 {
+			i = len(blocks) - 1 - n
+		}
+
+		if shows(i) {
+			m.agentView.pick(blocks, i)
+
+			return
+		}
+	}
 }
 
 type diffSpot struct {

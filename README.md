@@ -73,7 +73,7 @@ second-look shares one keymap with [jojo](https://github.com/KyleKing/jojo) and 
 | `v` / `V` | a range of lines | |
 | `bb` / `bd` | the checkout's branches and CI / delete the branch | |
 | `gi` | the card about the pull request | |
-| `T` | the agent pane: `tab` moves between it and the diff, `up` leaves the prompt for the transcript, where `j`/`k` steps blocks, `enter` or `za` folds one, `zR`/`zM` all of them, `]]`/`[[` steps turns, `o` shows the file and line a block names in the diff, and `i` or `esc` goes back to the prompt; `ctrl+t` hands the todos over, `ctrl+x` interrupts the turn, `ctrl+\` ends the session | |
+| `T` | the agent pane: `tab` moves between it and the diff, `up` leaves the prompt for the transcript, where `j`/`k` steps blocks, `enter` or `za` folds one, `zR`/`zM` all of them, `]]`/`[[` steps turns, `o` shows the file and line a block names in the diff, and `i` or `esc` goes back to the prompt; `?` lists the pane's keys; `ctrl+t` hands the todos over, `ctrl+x` interrupts the turn, `ctrl+\` ends the session | |
 | `Y` | yank `path:line` | yank `owner/repo#number` |
 | `ctrl+l` | restage | read the queue again |
 | `za` | fold or unfold this | show or hide the folded lane |

@@ -1,0 +1,30 @@
+
+jj-diff#42
+ 
+▌    internal/vcs/diff.go  +2 -1                                                
+       func Parse(r io.Reader) ([]Hunk, error) { ───────────────────────────────
+  14       first := 1                                                           
+  15 +     lines, err := split(r)                                               
+  16 +     if err != nil {                                                      
+  17       last := 4                                                            
+     internal/vcs/git.go                                                        
+ stub · Code ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  enter        send the prompt; on a block, fold or open it
+  up k         from the prompt to the transcript
+  j k          the next or previous block, reading a tall one through first
+  ctrl+u/d     half a page
+  pgup pgdown  a page
+  ]] [[        the next or previous turn
+  za           fold or open the block
+  zR zM        open or fold every block
+  gg G         the first or last block
+  o            the file and line the block names, in the diff
+  i esc        back to the prompt
+  tab          between the pane and the diff
+  ctrl+t       hand over the todos, or ask for a draft
+  ctrl+x       interrupt the turn
+  ctrl+\       end the session
+  1-9 esc      answer or decline what the agent asks
+
+❯ talk to stub                                                                
+ any key closes

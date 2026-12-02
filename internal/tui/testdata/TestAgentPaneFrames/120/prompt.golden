@@ -3,21 +3,21 @@
    
   ▌    internal/vcs/diff.go  +2 -1                                                                                    
          func Parse(r io.Reader) ([]Hunk, error) { ───────────────────────────────────────────────────────────────────
+    14       first := 1                                                                                               
+    15 +     lines, err := split(r)                                                                                   
+    16 +     if err != nil {                                                                                          
+    17       last := 4                                                                                                
+       internal/vcs/git.go                                                                                            
+         func Head() string { ────────────────────────────────────────────────────────────────────────────────────────
+   201       return head                                                                                              
+  
+  
+  
+  
+  
    INSERT  stub · Code ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  
-  
-  
-  
-  
-  
-  
-  
     › story:internal/vcs/diff.go  done
     ▸ 11 tool calls · 1 failed · 1 thought
-      ▾ ✗ go test ./testdata/fixture/...  failed
-          --- FAIL: TestTotal
-              sample_test.go:12: got 1, want 0
-          FAIL
     ▾ One finding. total starts at 0 but the loop at internal/vcs/diff.go:20 counts the header row, so an empty input
       reports 1.
       
@@ -27,4 +27,4 @@
       I staged it as a major comment on that line.
   
   ❯ talk to stub                                                                                                    
-   enter send   up transcript   tab the diff   ctrl+t ask for a draft   esc normal
+   enter send   up transcript   tab the diff   ? keys
