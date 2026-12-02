@@ -325,7 +325,7 @@ NAMING A PULL REQUEST
       review has since posted.
 
       Each bucket is ordered for triage rather than by recency. Drafts sink to
-      the bottom. Above them come reviews you have already started here, then a
+      the bottom. Above them come reviews holding comments you staged here, then a
       priority label, then a request where you are the only person asked, then
       one in the area of the pull request you opened last, and then the oldest.
       The line counts order nothing.

@@ -36,9 +36,10 @@ being on the pull request head never blocks, however dirty the tree is.
 ## Working a queue rather than one pull request
 
 `second-look inbox --json` is every pull request waiting on the user, in the order to
-work it: what they have already started, then priority labels, requests where they are
-the only person asked, the area they opened last, and what has waited longest, with
-drafts under all of it. Take that order as given. Each row also carries `reviewed`,
+work it: reviews holding comments staged here, then priority labels, requests where they
+are the only person asked, the area they opened last, and what has waited longest, with
+drafts under all of it. A row whose `lane` is `in progress` is one already started.
+Take that order as given. Each row also carries `reviewed`,
 `added`, and `removed`, which is what this laptop knows without asking GitHub, so a row
 with no `added` or `removed` is one nobody has measured rather than an empty change.
 

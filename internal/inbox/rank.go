@@ -67,9 +67,9 @@ func Recall(items []PullRequest, sizes artifact.Sizes, known map[string]Known) m
 
 // Rank orders a lane the way triage goes rather than the way a feed does.
 //
-// A draft sinks whatever else it is, since nobody is waiting on it. What you
-// have already staged comes next, because picking a fetched review back up
-// costs less than beginning one. Then a priority label, then a row you are
+// A draft sinks whatever else it is, since nobody is waiting on it. A review
+// holding comments comes next, because finishing one costs less than beginning
+// one. Then a priority label, then a row you are
 // the only human asked to review, then one touching the area of the pull
 // request you opened last,
 // and last the oldest, since a pull request that has waited a week has waited
@@ -117,7 +117,7 @@ func sinks(p *PullRequest) int {
 }
 
 func started(k Known) int {
-	if k.Reviewed {
+	if k.Holds() {
 		return 0
 	}
 
