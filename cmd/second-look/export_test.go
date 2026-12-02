@@ -180,7 +180,7 @@ func QueueRows(items []inbox.PullRequest, lane inbox.Lane, known map[string]inbo
 // asks only that it exists.
 func ResumedInbox(
 	items []inbox.PullRequest, known map[string]inbox.Known,
-	ratings artifact.Ratings, seen ...string,
+	sizes artifact.Sizes, seen ...string,
 ) (map[string]inbox.Known, bool) {
 	opened := make(map[string]bool, len(seen))
 	for _, key := range seen {
@@ -188,7 +188,7 @@ func ResumedInbox(
 	}
 
 	s := &inboxScreen{
-		local: known, ratings: ratings, seen: opened,
+		local: known, sizes: sizes, seen: opened,
 		buckets: []inbox.Bucket{{Items: items}},
 	}
 

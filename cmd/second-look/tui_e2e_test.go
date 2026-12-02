@@ -468,7 +468,7 @@ func TestReviewScreenSubmits(t *testing.T) {
 
 	sc := openReview(t, s, dir, "2")
 	sc.await("testdata/fixture/sample.go")
-	sc.await("3 ready · ◐ 1 draft · 1 skipped")
+	sc.await("? help")
 
 	// A draft blocks the submit rather than posting or vanishing, and the screen
 	// jumps to it so the person rules on the one it stopped for.
@@ -923,7 +923,7 @@ func TestReviewWheelGlidesTheView(t *testing.T) {
 
 	sc := openReview(t, s, dir, "2")
 	sc.await("is the recording target")
-	sc.await("q quit")
+	sc.await("? help")
 
 	atEnd := func(frame []string) bool {
 		for _, l := range frame {

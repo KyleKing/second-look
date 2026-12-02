@@ -25,9 +25,7 @@ const sized = `diff --git a/one.go b/one.go
  }
 `
 
-// Size is counted off the same pass the rating is made from, and a hunk that
-// changed nothing but layout counts toward neither side. A size that counted
-// one would say a re-indent over forty files is the largest thing in the queue.
+// A size counting a re-indent over forty files would call it the largest change.
 func TestSizeLeavesOutWhatChangedNoCode(t *testing.T) {
 	t.Parallel()
 

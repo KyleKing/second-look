@@ -13,7 +13,7 @@ import (
 // cached names the directories holding one file per head commit. Everything in
 // them is rebuilt from the pull request, so a file no staged review points at
 // is a file nothing will read again.
-var cached = []string{"about", "diff", "threads", "score"}
+var cached = []string{"about", "diff", "threads", "size"}
 
 // Root is the checkout or state directory the review is staged under, which is
 // where its caches live.
@@ -60,7 +60,7 @@ func DiscardLocal(root string) bool {
 	return removed
 }
 
-// Sweep drops the diff, threads, and rating cached against a head commit no
+// Sweep drops the diff, threads, and size cached against a head commit no
 // staged review is pinned to, and reports how many files it removed.
 //
 // A review pins only the head it stands on. The diff an earlier round saw is

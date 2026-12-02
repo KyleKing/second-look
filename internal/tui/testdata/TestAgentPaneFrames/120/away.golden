@@ -1,8 +1,8 @@
 
-  jj-diff#42                                                                       2 files · +2 −1   agent done     0%
+  jj-diff#42                                                                                    agent done   file  11%
   vcs ●───────────────────────────────────────────────────────────────────────────────────────────────────────────┊─  
-  ▌                                                                                                                   
-       internal/vcs/diff.go  +2 -1                                                                                    
+   
+  ▌    internal/vcs/diff.go  +2 -1                                                                                    
          func Parse(r io.Reader) ([]Hunk, error) { ───────────────────────────────────────────────────────────────────
     14       first := 1                                                                                               
     15 +     lines, err := split(r)                                                                                   
@@ -27,4 +27,4 @@
       
   
   ❯ talk to stub                                                                                                    
-   j/k line   ] go to   \\ code   m mark   e write   i comment   T agent   P publish   ? help   esc queue   q quit
+   space read   za fold   ? help

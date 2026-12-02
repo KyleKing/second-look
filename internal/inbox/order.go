@@ -22,7 +22,6 @@ type Named struct {
 var Orders = []Named{
 	{Name: "triage", Order: Rank},
 	{Name: "oldest first", Order: ByAge},
-	{Name: "cheapest first", Order: ByCost},
 	{Name: "repository", Order: ByRepository},
 }
 
@@ -30,21 +29,6 @@ var Orders = []Named{
 func ByAge(items []PullRequest, _ func(*PullRequest) Known) {
 	slices.SortStableFunc(items, func(a, b PullRequest) int {
 		return cmp.Or(
-			a.Updated.Compare(b.Updated),
-			cmp.Compare(a.Repository, b.Repository),
-			cmp.Compare(a.Number, b.Number),
-		)
-	})
-}
-
-// ByCost orders the cheapest rated row first, with every unrated row tied
-// behind them and broken by age.
-func ByCost(items []PullRequest, known func(*PullRequest) Known) {
-	slices.SortStableFunc(items, func(a, b PullRequest) int {
-		ka, kb := known(&a), known(&b)
-
-		return cmp.Or(
-			cmp.Compare(dearness(ka), dearness(kb)),
 			a.Updated.Compare(b.Updated),
 			cmp.Compare(a.Repository, b.Repository),
 			cmp.Compare(a.Number, b.Number),

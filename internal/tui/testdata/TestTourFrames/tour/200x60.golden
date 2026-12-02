@@ -1,60 +1,60 @@
 
-  jj-diff#42                                                                                                                                 3 files · +5 −1   read 1 of 4 hunks   ◆ 1 to judge     4%
-  1 ━━━━━●━━━━━━━━━━━━━━━━━━━━━  the lock's call… ───────────────────────────  api ──────────────────────────────────────────────────────  gen ─────────────────────────────────────────────────────  
-   Stops  1 of 1               │                                                                                                                           │ stop 1 of 1 · the core decision          
-   ▸ 1 Every save takes the l… │▌◆ stop 1 of 1 · the core decision                                                                                         │ Every save takes the lock before it      
-                               │   ✓ core/lock.go  +1 -0                                                                                                   │ writes.                                  
-   Chapters  4                 │   4   func save() {                                                                                                       │                                          
-     ◆ the lock's caller read  │   5 +     lock()                                                                                                          │ → The route waits on it, with no         
-     ◆ api               read  │   6       write()                                                                                                         │ timeout.                                 
-   ▸ ◆ core              read  │                                                                                                                           │                                          
-     § gen               fold  │ ◆ the lock's caller  1 file · 1 hunk                                                                                      │ ◆ agent                                  
-                               │     api/route.go  1 more part · 0/2 read  +1 -0                                                                           │                                          
-   by symbol and directory: no │  10   func call() {                                                                                                       │ Chapter 3 of 4 · read                    
-   commits to read by          │  11 +     waitLock()                                                                                                      │ core                                     
-   p plain  I outline          │       ╭─ ⤷ @watch-doggo · unresolved · 1 comment ────────────────────────────────── route.go:11 ─╮                        │ ◆ agent                                  
-                               │       │   waitLock has no timeout.                                                               │                        │ part of locking                          
-                               │       ╰─ i reply · r ready · t todo · x skip · R resolve · , react · za fold ────────────────────╯                        │                                          
-                               │                                                                                                                           │ next: the lock's caller                  
-                               │  12       done()                                                                                                          │                                          
-                               │                                                                                                                           │                                          
-                               │ ◆ api  1 file · 1 hunk                                                                                                    │                                          
-                               │     api/route.go  1 more part · 0/2 read  +1 -1                                                                           │                                          
-                               │   1   func route() {                                                                                                      │                                          
-                               │   2 +     serve(12)                                                                                                       │                                          
-                               │                                                                                                                           │                                          
-                               │ § gen  1 file · 1 hunk  za raw                                                                                            │                                          
-                               │     gen/client.go  1 hunk  za raw ─────────────────────────────────────────────────────────────────────────────────────── │                                          
-                               │                                                                                                                           │                                          
-                               │                                                                                                                           │                                          
-                               │                                                                                                                           │                                          
-                               │                                                                                                                           │                                          
-                               │                                                                                                                           │                                          
-                               │                                                                                                                           │                                          
-                               │                                                                                                                           │                                          
-                               │                                                                                                                           │                                          
-                               │                                                                                                                           │                                          
-                               │                                                                                                                           │                                          
-                               │                                                                                                                           │                                          
-                               │                                                                                                                           │                                          
-                               │                                                                                                                           │                                          
-                               │                                                                                                                           │                                          
-                               │                                                                                                                           │                                          
-                               │                                                                                                                           │                                          
-                               │                                                                                                                           │                                          
-                               │                                                                                                                           │                                          
-                               │                                                                                                                           │                                          
-                               │                                                                                                                           │                                          
-                               │                                                                                                                           │                                          
-                               │                                                                                                                           │                                          
-                               │                                                                                                                           │                                          
-                               │                                                                                                                           │                                          
-                               │                                                                                                                           │                                          
-                               │                                                                                                                           │                                          
-                               │                                                                                                                           │                                          
-                               │                                                                                                                           │                                          
-                               │                                                                                                                           │                                          
-                               │                                                                                                                           │                                          
-                               │                                                                                                                           │                                          
-                               │                                                                                                                           │                                          
-   ▸ next  3 hunks not yet read · ]u next unread  ] go to   m mark   e write   i comment   P publish   ? help   q quit
+  jj-diff#42                                                                                                                                                   ◆ 1 to judge   read 1 of 4 hunks     4%
+  ━━━━●━━━━━━━━━━━━━━━━━━━━━━━━━━━  ────────────────────────────────  ──────────────────────────────────────────────────────────────  ──────────────────────────────────────────────────────────────  
+   Stops  1 of 1               │ 
+   ▌ 1 Every save takes the l… │▌◆ stop 1 of 1 · the core decision                                                                                                                                    
+                               │    Every save takes the lock before it writes.
+   Chapters  4                 │    → The route waits on it, with no timeout.
+     ◆ the lock's caller   0/1 │   ✓ core/lock.go  +1 -0                                                                                                                                              
+     ◆ api                 0/1 │   4   func save() {                                                                                                                                                  
+   ▌ ◆ core                1/1 │   5 +     lock()                                                                                                                                                     
+     § gen            fold 0/1 │   6       write()                                                                                                                                                    
+                               │ 
+   by symbol and directory     │ ◆ the lock's caller  1 file · 1 hunk
+   p plain  I outline          │     api/route.go  1 more part · 0/2 read  +1 -0                                                                                                                      
+                               │  10   func call() {                                                                                                                                                  
+                               │  11 +     waitLock()                                                                                                                                                 
+                               │       ╭─ ⤷ @watch-doggo · unresolved · 1 comment ────────────────────────────────── route.go:11 ─╮
+                               │       │   waitLock has no timeout.                                                               │
+                               │       ╰─ i reply · r ready · t todo · x skip · R resolve · , react · za fold ────────────────────╯
+                               │ 
+                               │  12       done()                                                                                                                                                     
+                               │ 
+                               │ ◆ api  1 file · 1 hunk
+                               │     api/route.go  1 more part · 0/2 read  +1 -1                                                                                                                      
+                               │   1   func route() {                                                                                                                                                 
+                               │   2 +     serve(12)                                                                                                                                                  
+                               │ 
+                               │ ▸ § gen  1 file · 1 hunk
+                               │     ▸ gen/client.go  1 hunk ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                               │
+                               │
+                               │
+                               │
+                               │
+                               │
+                               │
+                               │
+                               │
+                               │
+                               │
+                               │
+                               │
+                               │
+                               │
+                               │
+                               │
+                               │
+                               │
+                               │
+                               │
+                               │
+                               │
+                               │
+                               │
+                               │
+                               │
+                               │
+                               │
+                               │
+   ▸ next  3 hunks not yet read · ]u next unread  ] go to   ? help

@@ -80,6 +80,10 @@ func (g planGroup) headRow(lay layout) row {
 	head := spanned(row{kind: rowGroup, path: g.name, comment: -1}, headed(chunk{text: name}, g.words(), hints...)...)
 	head.folded = summary
 
+	if summary {
+		head.toggle = toggleShut
+	}
+
 	return head
 }
 

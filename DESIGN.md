@@ -40,7 +40,7 @@ second-look keeps its own set as the one it answers from, and `internal/jjseen` 
 
 ### The queue is ordered in lanes
 
-A flat list of pull requests says nothing about what to do next, so the queue has six lanes, drawn in this order: yours that are ready to merge, anything back in your court, reviews already underway here, new requests, pull requests waiting on others, and merged. A request a staged review already holds comments for is underway rather than new, and a review staged but untouched stays a request. The order keeps the work in flight small by finishing things before starting new ones. Inside a lane, drafts sink to the bottom. Above them a review already staged comes first, then a priority label, then a request where I am the only human asked, then one in the area of the pull request I opened last, and then the oldest. The cost rating and the line count order nothing. They are drawn beside the row for me to weigh, because a rating that decides is a rating I would stop checking.
+A flat list of pull requests says nothing about what to do next, so the queue has six lanes, drawn in this order: yours that are ready to merge, anything back in your court, reviews already underway here, new requests, pull requests waiting on others, and merged. A request a staged review already holds comments for is underway rather than new, and a review staged but untouched stays a request. The order keeps the work in flight small by finishing things before starting new ones. Inside a lane, drafts sink to the bottom. Above them a review already staged comes first, then a priority label, then a request where I am the only human asked, then one in the area of the pull request I opened last, and then the oldest. The line count orders nothing. It is drawn beside the row for me to weigh.
 
 ### The queue is one line per row on a shared grid
 
@@ -119,7 +119,7 @@ flowchart LR
 
 About forty smaller packages sit under `internal/`, each with one job described in its package comment. `internal/get` prepares a review, `internal/plan` and `internal/order` decide the reading order, `internal/conversations` is the second queue, and `internal/acp` speaks to a local agent.
 
-State lives under the user config directory, one directory per host, owner, and name, because the queue spans repositories and a review filed into whichever clone was open would be lost to every other one. A checkout that held reviews gets them moved there and a `WHERE.md` left behind. `second-look local` is the exception and keeps `local.toml` in the checkout. The diff, threads, and rating are cached by head commit and cleared when the review posts or is discarded, and `second-look gc` drops reviews for merged or closed pull requests and sweeps the caches.
+State lives under the user config directory, one directory per host, owner, and name, because the queue spans repositories and a review filed into whichever clone was open would be lost to every other one. A checkout that held reviews gets them moved there and a `WHERE.md` left behind. `second-look local` is the exception and keeps `local.toml` in the checkout. The diff, threads, and line counts are cached by head commit and cleared when the review posts or is discarded, and `second-look gc` drops reviews for merged or closed pull requests and sweeps the caches.
 
 Opening a staged review reads those files and makes one network call, which checks that the head still stands. The first frame waits for that check, because a diff staged against an older head has already been read by the time the screen admits it. Being offline costs that one round trip and leaves the review intact.
 
@@ -133,5 +133,4 @@ aragonite holds what gh-repo-dashboard and second-look both need: the GitHub cli
 - Run a daemon. The process starts fast and reads `.second-look/` and the cache, so there is no resident index to go stale
 - Clone a repository, or move a working tree without asking
 - Post to a forge other than GitHub. The forge layer is an interface so another could be added, and none has been
-- Rate a pull request to decide anything, because the rating is advisory
 - Attach an image to an inline review comment. `gh --attach` covers pull request comments only, and the endpoint it uses for reviews is undocumented

@@ -634,7 +634,7 @@ func (s *reviewsScreen) cleaning(stale bool) (string, bool, error) {
 }
 
 // discard takes the key twice, and throws away the staged review along with the
-// diff, threads, rating, and read marks kept for it. Nothing here posted, so
+// diff, threads, size, and read marks kept for it. Nothing here posted, so
 // what goes is the only copy.
 func (s *reviewsScreen) discard(key string) (string, bool, error) {
 	if s.armed != key {

@@ -1,5 +1,5 @@
 
-jj-diff#42                                    2 files · +2 −1   checking…    60%
+jj-diff#42                                                      checking…    60%
 vcs ─────────────────────────────────────────────────┊─  file   outside the diff
    4   line 4 of io/read.go                                                    │
    5   line 5 of io/read.go                                                    ┃
@@ -21,4 +21,4 @@ vcs ─────────────────────────�
                                                                                ┃
                                                                                ┃
                                                                                ┃
- esc back   j/k line   ] go to   \\ the diff   P publish   ? help   q quit
+ esc back   space read   K what is this   ? help

@@ -41,7 +41,7 @@ func cachedRoot(t *testing.T) string {
 			t.Fatal(err)
 		}
 
-		if err := artifact.SaveScore(root, sha, artifact.Cost{Total: 3}); err != nil {
+		if err := artifact.SaveSize(root, sha, artifact.Size{Added: 3}); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -70,11 +70,11 @@ func TestSweepDropsTheCachesOfEveryHeadNoReviewIsStagedAgainst(t *testing.T) {
 	}
 
 	if n != 3 {
-		t.Errorf("removed %d files, want the diff, threads, and rating of the older head", n)
+		t.Errorf("removed %d files, want the diff, threads, and size of the older head", n)
 	}
 
 	for _, path := range []string{
-		artifact.DiffPath(root, older), artifact.ThreadsPath(root, older), artifact.ScorePath(root, older),
+		artifact.DiffPath(root, older), artifact.ThreadsPath(root, older), artifact.SizePath(root, older),
 	} {
 		if exists(t, path) {
 			t.Errorf("%s survived the sweep", path)
@@ -82,7 +82,7 @@ func TestSweepDropsTheCachesOfEveryHeadNoReviewIsStagedAgainst(t *testing.T) {
 	}
 
 	for _, path := range []string{
-		artifact.DiffPath(root, head), artifact.ThreadsPath(root, head), artifact.ScorePath(root, head),
+		artifact.DiffPath(root, head), artifact.ThreadsPath(root, head), artifact.SizePath(root, head),
 	} {
 		if !exists(t, path) {
 			t.Errorf("%s was swept, and the staged review is pinned to it", path)
@@ -172,7 +172,7 @@ func TestDiscardTakesTheReviewItsReadMarksAndItsCaches(t *testing.T) {
 
 	for _, path := range []string{
 		artifact.Path(root, 42), marks,
-		artifact.DiffPath(root, head), artifact.ThreadsPath(root, head), artifact.ScorePath(root, head),
+		artifact.DiffPath(root, head), artifact.ThreadsPath(root, head), artifact.SizePath(root, head),
 		artifact.DiffPath(root, older),
 	} {
 		if exists(t, path) {

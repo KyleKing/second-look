@@ -103,7 +103,7 @@ func (m *Model) applyRestaged(msg restagedMsg) tea.Cmd {
 	m.prober, m.trouble, m.troubled = msg.fresh.Prober, diag.Placed{}, nil
 
 	m.cosmetic, m.shape = nil, shape{}
-	m.cost, m.size = rate.Score{}, rate.Size{}
+	m.size = rate.Size{}
 	m.commits, m.noCommits = msg.fresh.Commits, msg.fresh.NoCommits
 	m.replan()
 	// A path the agent read out of the old diff no longer orders this one;

@@ -6,6 +6,8 @@ import (
 
 	"github.com/kyleking/aragonite/tui/glyph"
 
+	"github.com/kyleking/second-look/internal/acp"
+	"github.com/kyleking/second-look/internal/agents"
 	"github.com/kyleking/second-look/internal/labels"
 )
 
@@ -16,11 +18,11 @@ const titleFloor = 24
 const (
 	rankKept = iota
 	rankProblem
+	rankJudge
 	rankAgent
-	rankCounts
 	rankRead
 	rankAuthor
-	rankCost
+	rankLabels
 )
 
 type fact struct {
@@ -28,15 +30,21 @@ type fact struct {
 	rank int
 }
 
-func (m *Model) title(files []fileStat) string {
+// title is the review's name and title, then only what needs the reader: who
+// wrote it, what to judge, an agent waiting, how far the reading has got, and
+// anything wrong. The counts of what the review holds are on the i page.
+func (m *Model) title() string {
 	name := m.styles.title.Render(m.name())
-	facts := m.facts(files)
+	facts := m.facts()
 	about := glyph.Settle(m.about.Title)
 
-	for limit := rankCost; ; limit-- {
+	for limit := rankLabels; ; limit-- {
 		right := joinFacts(facts, limit)
 		room := m.width - textWidth(m.name()) - textWidth(right) - indent - 1
 		want := min(textWidth(about), titleFloor)
+		if limit == rankLabels {
+			want = textWidth(about)
+		}
 
 		// A problem outranks the title, so the title gives way before a problem is dropped.
 		if limit > rankProblem && room < want {
@@ -72,7 +80,7 @@ func joinFacts(facts []fact, limit int) string {
 	return strings.Join(out, headerGap)
 }
 
-func (m *Model) facts(files []fileStat) []fact {
+func (m *Model) facts() []fact {
 	var out []fact
 
 	add := func(rank int, text string) {
@@ -81,9 +89,10 @@ func (m *Model) facts(files []fileStat) []fact {
 		}
 	}
 
-	add(rankAuthor, m.authorWord(files))
-	add(rankRead, labels.Tags(m.about.Labels))
-	add(rankCounts, strings.Join(append(m.counts().words(), m.agentNotes()...), " · "))
+	add(rankAuthor, m.about.Author)
+	add(rankLabels, labels.Tags(m.about.Labels))
+	add(rankJudge, m.judgeWord())
+	add(rankAgent, m.agentAsks())
 	add(rankRead, m.readCount())
 
 	if m.newHead != "" {
@@ -98,9 +107,6 @@ func (m *Model) facts(files []fileStat) []fact {
 		add(rankProblem, m.styles.note.Render("checking head…"))
 	}
 
-	add(rankAgent, m.judgeWord())
-	add(rankAgent, m.agentWord())
-
 	if word := m.troubleWord(); word != "" {
 		add(rankProblem, m.styles.warn.Render(word))
 	}
@@ -109,16 +115,29 @@ func (m *Model) facts(files []fileStat) []fact {
 		add(rankProblem, m.styles.warn.Render(plural(n, "plan problem")+", i says"))
 	}
 
-	if m.cost.Rated() {
-		add(rankCost, fmt.Sprintf("cost %d", m.cost.Total))
-	}
-
 	add(rankKept, m.position())
 
 	return out
 }
 
-func (m *Model) authorWord(files []fileStat) string {
+// agentAsks is the agent's state where it waits on the reader (blocked, asking,
+// ended, or done), and empty while it works, sits idle, or has never run.
+func (m *Model) agentAsks() string {
+	waiting := m.agentState == agents.Blocked || m.agentState == agents.Done
+	if m.agent != nil {
+		waiting = m.agentDead != nil || m.agent.Pending() != nil ||
+			(!m.agent.Busy() && !m.agentSending && lastKind(m.agent) == acp.End)
+	}
+
+	if !waiting {
+		return ""
+	}
+
+	return m.agentWord()
+}
+
+// sizeLine is how many files the diff touches and the lines it adds and removes.
+func sizeLine(files []fileStat) string {
 	added, removed := 0, 0
 
 	for _, f := range files {
@@ -126,16 +145,10 @@ func (m *Model) authorWord(files []fileStat) string {
 		removed += f.removed
 	}
 
-	parts := make([]string, 0, 3)
-
-	if m.about.Author != "" {
-		parts = append(parts, m.about.Author)
-	}
-
-	return strings.Join(append(parts, plural(len(files), "file"),
-		fmt.Sprintf("+%d −%d", added, removed)), " · ")
+	return plural(len(files), "file") + fmt.Sprintf(" · +%d −%d", added, removed)
 }
 
+// agentNotes counts the staged comments an agent wrote.
 func (m *Model) agentNotes() []string {
 	n := 0
 
@@ -173,7 +186,7 @@ func (m *Model) modes(files []fileStat) string {
 
 	line := m.strip(files, room)
 	if m.touring() {
-		line = m.tourStrip(room)
+		line = m.tourStrip(room, !m.tourWide())
 	}
 
 	return line + strings.Repeat(" ", max(1, m.width-textWidth(line)-textWidth(right))) + right

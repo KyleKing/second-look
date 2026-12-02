@@ -2,16 +2,14 @@ package inbox
 
 import (
 	"cmp"
-	"math"
 	"slices"
 	"time"
 
 	"github.com/kyleking/second-look/internal/artifact"
 )
 
-// Known is what this laptop already knows about a pull request without asking
-// GitHub anything: whether there is a review of it here, and what the diff it
-// cached was rated. Both come off disk, so ordering eighty rows costs nothing.
+// Known is what this laptop holds about a pull request, read off disk so that
+// ordering a queue costs no API call.
 type Known struct {
 	Judgement
 	// Stack is the chain of open pull requests this row belongs to, if any.
@@ -20,19 +18,13 @@ type Known struct {
 	// config directory, which is the closest thing to "you have started this"
 	// that a search result can be matched against.
 	Reviewed bool `json:"reviewed,omitempty"`
-	// Cost is what an earlier run rated the diff, and Rated whether there was
-	// one to read. A pull request nobody has opened has neither.
-	Cost  int  `json:"cost,omitempty"`
-	Rated bool `json:"rated,omitempty"`
 	// Ready, Draft, and Replies are what a review staged here holds, which is
 	// how far into it the last sitting got.
 	Ready   int `json:"ready,omitempty"`
 	Draft   int `json:"draft,omitempty"`
 	Replies int `json:"replies,omitempty"`
-	// Added and Removed are how many lines the same read counted. They are
-	// shown and never sorted on: a row no grammar answered for is one nobody
-	// can rank, and ordering it by line count is the signal the rating exists
-	// to reject.
+	// Added and Removed are how many lines of the diff changed code. They are
+	// shown and never sorted on.
 	Added   int `json:"added,omitempty"`
 	Removed int `json:"removed,omitempty"`
 }
@@ -41,28 +33,20 @@ type Known struct {
 // sets a review underway apart from one only ever staged.
 func (k Known) Holds() bool { return k.Ready+k.Draft+k.Replies > 0 }
 
-// WorthRating is how many rows a bucket needs before its order is worth an API
-// read per row. Recency orders a screenful well enough, and a bucket you can
-// see all of at once is one you can order yourself; past that the rating is
-// what separates the cheap review from the one that costs an afternoon.
-const WorthRating = 20
+// WorthMeasuring is the bucket size at which every row's line counts are fetched.
+// A shorter bucket is measured only on the rows the cursor rests on.
+const WorthMeasuring = 20
 
-// Recall fills in what earlier runs made of these rows, so a second open of the
-// same queue orders itself off disk. A rating is about the diff at one moment,
-// so one recorded against another update time is dropped rather than trusted: a
-// push since then is exactly the case where the number would mislead.
-//
-// It answers Asked as well as Known, which is every row an earlier run already
-// fetched the diff of, rated or not. Fetching the same unratable diff on every
-// open is what that saves.
-func Recall(items []PullRequest, ratings artifact.Ratings, known map[string]Known) map[string]bool {
+// Recall drops a size read at another update time, and answers every row already
+// fetched, including one that changed no code, so it is not fetched again.
+func Recall(items []PullRequest, sizes artifact.Sizes, known map[string]Known) map[string]bool {
 	asked := make(map[string]bool, len(items))
 
 	for i := range items {
 		p := &items[i]
-		key := artifact.RatingKey(p.Repository, p.Number)
+		key := artifact.PRKey(p.Repository, p.Number)
 
-		was, ok := ratings[key]
+		was, ok := sizes[key]
 		if !ok || !was.Updated.Equal(p.Updated) {
 			continue
 		}
@@ -73,10 +57,6 @@ func Recall(items []PullRequest, ratings artifact.Ratings, known map[string]Know
 
 		if k.Added == 0 && k.Removed == 0 {
 			k.Added, k.Removed = was.Added, was.Removed
-		}
-
-		if !k.Rated && was.Rated {
-			k.Cost, k.Rated = was.Cost, true
 		}
 
 		known[key] = k
@@ -93,8 +73,8 @@ func Recall(items []PullRequest, ratings artifact.Ratings, known map[string]Know
 // the only human asked to review, then one touching the area of the pull
 // request you opened last,
 // and last the oldest, since a pull request that has waited a week has waited
-// longer than one from this morning. The rating and the line count order
-// nothing: they are drawn beside the row for a reader to weigh.
+// longer than one from this morning. The line count orders nothing: it is
+// drawn beside the row for a reader to weigh.
 func Rank(items []PullRequest, known func(*PullRequest) Known) {
 	slices.SortStableFunc(items, func(a, b PullRequest) int {
 		ka, kb := known(&a), known(&b)
@@ -144,27 +124,16 @@ func started(k Known) int {
 	return 1
 }
 
-// dearness sorts a cheap rated change ahead of a dear one, and everything
-// unrated behind both, tying with each other so those rows fall through to age
-// rather than being ordered by a number nobody has.
-func dearness(k Known) int {
-	if !k.Rated {
-		return math.MaxInt
-	}
-
-	return k.Cost
-}
-
 // Attach orders every bucket the way the screen does and records on each row
 // what this laptop already knows about it, so a queue read through a pipe
 // arrives in the order the rows are worth doing.
-func Attach(buckets []Bucket, ratings artifact.Ratings, known map[string]Known) {
+func Attach(buckets []Bucket, sizes artifact.Sizes, known map[string]Known) {
 	at := func(p *PullRequest) Known {
-		return known[artifact.RatingKey(p.Repository, p.Number)]
+		return known[artifact.PRKey(p.Repository, p.Number)]
 	}
 
 	for i := range buckets {
-		Recall(buckets[i].Items, ratings, known)
+		Recall(buckets[i].Items, sizes, known)
 		Arrange(buckets[i].Items, at, Rank)
 
 		for j := range buckets[i].Items {

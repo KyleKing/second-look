@@ -38,7 +38,7 @@ type Hunk struct {
 	Declares []string
 	Calls    []string
 	Made     bool
-	// Cost is what reading the hunk is rated, which orders the groups against
+	// Cost is what reading the hunk weighs, which orders the groups against
 	// each other. Zero is unrated and sorts as if it were cheap.
 	Cost int
 }

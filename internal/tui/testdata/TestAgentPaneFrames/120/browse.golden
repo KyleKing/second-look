@@ -1,7 +1,7 @@
 
   jj-diff#42
-  ▌                                                                                                                   
-       internal/vcs/diff.go  +2 -1                                                                                    
+   
+  ▌    internal/vcs/diff.go  +2 -1                                                                                    
          func Parse(r io.Reader) ([]Hunk, error) { ───────────────────────────────────────────────────────────────────
    stub · Code ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   ▌ ▾ 11 tool calls · 1 failed · 1 thought   enter folds

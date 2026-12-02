@@ -114,10 +114,8 @@ func TestTodoIsItsOwnState(t *testing.T) {
 
 	frame := plain(m.Frame())
 
-	for _, want := range []string{"todo · major", "1 todo"} {
-		if !strings.Contains(frame, want) {
-			t.Errorf("%q is missing after m t:\n%s", want, frame)
-		}
+	if !strings.Contains(frame, "todo · major") {
+		t.Errorf("the todo state is missing after m t:\n%s", frame)
 	}
 }
 
@@ -196,8 +194,8 @@ func TestDispatchCarriesTheSessionTheAgentRecorded(t *testing.T) {
 	}
 }
 
-// The title says what the session recorded on the review is doing, loudly when
-// it is the one thing waiting on the reader, and says nothing where the
+// The title names the session recorded on the review only where it waits on
+// the reader, blocked or done, and says nothing while it works or where the
 // listing does not name the session: an absent session ended.
 func TestTheTitleSaysWhatTheAgentIsDoing(t *testing.T) {
 	t.Parallel()
@@ -211,7 +209,7 @@ func TestTheTitleSaysWhatTheAgentIsDoing(t *testing.T) {
 	}{
 		{name: "waiting on an answer", state: agents.Blocked, listed: true, want: "agent blocked"},
 		{name: "work that landed", state: agents.Done, listed: true, want: "agent done"},
-		{name: "still running", state: "busy", listed: true, want: "agent busy"},
+		{name: "still running", state: "busy", listed: true, wantNot: "agent "},
 		{name: "a session that ended", listed: false, wantNot: "agent "},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -245,7 +243,7 @@ func TestTheTitleSaysWhatTheAgentIsDoing(t *testing.T) {
 				t.Errorf("the title is missing %q:\n%s", c.want, frame)
 			}
 			if c.wantNot != "" && strings.Contains(frame, c.wantNot) {
-				t.Errorf("an ended session still speaks in the title:\n%s", frame)
+				t.Errorf("a session not waiting on the reader speaks in the title:\n%s", frame)
 			}
 		})
 	}

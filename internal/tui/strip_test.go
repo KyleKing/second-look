@@ -123,9 +123,10 @@ func TestTheStripHoldsStillAsTheCursorMoves(t *testing.T) {
 	}
 }
 
-// A change small enough to tour opens on its chapters and p gives the files
-// back; one too big for the tour opens on the files, drawn as directories once
-// there are too many for a segment each.
+// A change small enough to tour opens on its chapters, whose names the rail
+// carries and the strip beside it leaves out, and p gives the files back; one
+// too big for the tour opens on the files, drawn as directories once there are
+// too many for a segment each.
 func TestTheStripCollapsesToDirectories(t *testing.T) {
 	t.Parallel()
 
@@ -137,8 +138,8 @@ func TestTheStripCollapsesToDirectories(t *testing.T) {
 		m, _, _ := fixtureWith(t, manyFiles(tc.n))
 		m.Update(tea.WindowSizeMsg{Width: 200, Height: 30})
 
-		if line := headerLine(m); tc.toured && (strings.Contains(line, "┊") || !strings.Contains(line, "alpha")) {
-			t.Errorf("%d files: the tour does not name its chapters: %q", tc.n, line)
+		if line := headerLine(m); tc.toured && (strings.Contains(line, "┊") || strings.Contains(line, "alpha")) {
+			t.Errorf("%d files: the strip beside the rail repeats the chapters' names: %q", tc.n, line)
 		}
 
 		if tc.toured {
@@ -281,7 +282,7 @@ func TestTheRailFollowsTheChapterUnderTheCursor(t *testing.T) {
 	}
 
 	frame := plain(m.Frame())
-	if !strings.Contains(frame, "▸") {
+	if !regexp.MustCompile(`(?m)^ *▌ \S+ ch\d\d`).MatchString(frame) {
 		t.Errorf("the chapter under the cursor is not marked in the rail:\n%s", frame)
 	}
 

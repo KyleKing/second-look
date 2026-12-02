@@ -139,21 +139,27 @@ func (m *Model) planText(room int) []string {
 	return out
 }
 
-// facts2 is who wrote it, how much it changes, and what it is labeled.
+// facts2 is who wrote it, how much it changes, what it is labeled, and what
+// the staged review holds.
 func (m *Model) facts2() string {
-	parts := make([]string, 0, 3)
+	parts := make([]string, 0, 4)
 
 	if m.about.Author != "" {
 		parts = append(parts, m.about.Author)
 	}
 
+	size := sizeLine(m.stats())
 	if m.about.Added > 0 || m.about.Removed > 0 {
-		parts = append(parts, fmt.Sprintf("+%d -%d", m.about.Added, m.about.Removed))
+		size = plural(len(m.stats()), "file") + fmt.Sprintf(" · +%d -%d", m.about.Added, m.about.Removed)
 	}
+
+	parts = append(parts, size)
 
 	if len(m.about.Labels) > 0 {
 		parts = append(parts, strings.Join(m.about.Labels, ", "))
 	}
+
+	parts = append(parts, append(m.counts().words(), m.agentNotes()...)...)
 
 	return "  " + strings.Join(parts, " · ")
 }

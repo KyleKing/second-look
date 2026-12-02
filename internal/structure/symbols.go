@@ -88,8 +88,7 @@ func symbolsOf(was, now []match) []Symbol {
 	return out
 }
 
-// kindOf is the strongest thing a hunk did to any symbol, which is what the
-// review-cost rating multiplies the rest by. The constants escalate in the
+// kindOf is the strongest thing a hunk did to any symbol. The constants escalate in the
 // order they are declared, so it is the maximum.
 func kindOf(syms []Symbol) Kind {
 	out := KindBody

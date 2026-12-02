@@ -99,7 +99,7 @@ func (m *Model) featureRow(size sizes, files [][]string, i, w int) string {
 		face = m.styles.behind.Render
 	}
 
-	return m.railMark(false, read) + face(name) + gap + m.styles.note.Render(tail)
+	return railMark(false, read) + face(name) + gap + m.styles.note.Render(tail)
 }
 
 // featureDetail is a feature's chapters and its files, a file another feature
@@ -117,7 +117,7 @@ func (m *Model) featureDetail(size sizes, files [][]string, at, w int) []string 
 	for _, c := range f.Chapters {
 		ch := m.plan.Chapters[c]
 		line := fmt.Sprintf("%d %s %s", c+1, ch.Source.Glyph(), ch.Name)
-		out = append(out, " "+m.railMark(false, m.readAll(ch.Hunks))+
+		out = append(out, " "+railMark(false, m.readAll(ch.Hunks))+
 			m.styles.body.Render(cut(line, room-indent-modeCols))+m.styles.note.Render("  "+string(ch.Mode)))
 	}
 

@@ -430,7 +430,7 @@ func (m *Model) outlineRow(size sizes, c plan.Chapter, w, jw int, lit bool) stri
 		note = m.styles.rungs.muted.lit.Italic(true)
 	}
 
-	return m.railMark(false, read) + face(name) + gap + progress + note.Render(facts)
+	return railMark(false, read) + face(name) + gap + progress + note.Render(facts)
 }
 
 // stripWidth is the read strip's cells in a row w wide holding a judge column
@@ -602,7 +602,7 @@ func (m *Model) fileLine(size sizes, c plan.Chapter, path string, at, col, jw in
 		judge = gutter + m.judgeCell(m.judgeIn([]string{path}), jw)
 	}
 
-	return " " + m.railMark(false, m.readAll(mine)) + m.styles.body.Render(name) + judge + m.styles.note.Render(facts)
+	return " " + railMark(false, m.readAll(mine)) + m.styles.body.Render(name) + judge + m.styles.note.Render(facts)
 }
 
 // alsoIn names the other chapters that read some of a file, by number.

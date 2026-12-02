@@ -145,6 +145,8 @@ type row struct {
 	// folded marks a row standing in for lines it is hiding, which is what za
 	// inverts.
 	folded bool
+	// toggle is the fold marker the row draws before its text, zero for none.
+	toggle toggle
 	// gone marks a row belonging to a run of removed lines, numbered by the
 	// line the run started on. Zero belongs to no run.
 	gone int
@@ -199,13 +201,13 @@ func build(r *artifact.Review, d *diff.Diff, ts []threads.Thread, lay layout) sc
 
 	for _, g := range groups {
 		s.heads = append(s.heads, len(s.rows))
-		s.rows = append(s.rows, row{kind: rowBlank, comment: -1})
+		s.rows = append(s.rows, row{kind: rowBlank, comment: -1, gap: true})
 
 		if lay.named(g, len(groups)) {
 			s.rows = append(s.rows, g.headRow(lay))
 		}
 
-		if lay.inline {
+		if lay.tour {
 			s.rows = append(s.rows, lay.stopNotes(g)...)
 		}
 

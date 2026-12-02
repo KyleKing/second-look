@@ -348,9 +348,7 @@ type Model struct {
 	// or a reformat a reader has nothing to check in. It is computed with the
 	// pairing, which already answers every line the test asks about.
 	mech map[hunkAt]string
-	// cost is what the same pass rates the change, shown in the title once it
-	// has an answer to show.
-	cost    rate.Score
+	// size is how many lines of code the same pass counted, kept for the queue.
 	size    rate.Size
 	reading bool
 	// made is what counts as written by a machine, which the review groups last
@@ -632,8 +630,7 @@ func (m *Model) applyStructure(msg structureMsg) {
 	m.reading = false
 
 	if msg.err != nil {
-		// A pass nobody asked for fails quietly: the rating is missing from the
-		// title, which is the whole of what it was for.
+		// A pass nobody asked for fails quietly, since nothing on screen waits on it.
 		if asked {
 			m.say("reading the structure: "+msg.err.Error(), true)
 		}
@@ -641,8 +638,8 @@ func (m *Model) applyStructure(msg structureMsg) {
 		return
 	}
 
-	m.cosmetic, m.shape, m.cost, m.size = msg.cosmetic, msg.shape, msg.score, msg.size
-	m.keepScore()
+	m.cosmetic, m.shape, m.size = msg.cosmetic, msg.shape, msg.size
+	m.keepSize()
 	m.replan()
 
 	if asked {
@@ -1683,7 +1680,7 @@ func (m *Model) zedKey(prefix rune, msg tea.KeyPressMsg) tea.Cmd {
 func (m *Model) gotoKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	switch msg.String() {
 	case "g":
-		m.cursor = 0
+		m.cursor = m.firstStop()
 		m.say("", false)
 		m.follow()
 	case "d":
@@ -2326,7 +2323,7 @@ func (m *Model) moved(msg tea.KeyPressMsg) bool {
 	case key.Matches(msg, m.keys.HalfUp):
 		m.moveBy(-half)
 	case key.Matches(msg, m.keys.Top):
-		m.cursor = 0
+		m.cursor = m.firstStop()
 	case key.Matches(msg, m.keys.Bottom):
 		m.cursor = m.lastStop()
 	case key.Matches(msg, m.keys.NextNote):
@@ -2633,18 +2630,16 @@ func (m *Model) setFold(want foldLevel) {
 	m.say(foldWord(m.fold), false)
 }
 
-// keepScore leaves the rating where the queue can read it, so ordering eighty
-// rows costs no diff reads. A failure is silent: the number is a convenience,
-// and a queue with no number for a row is what a row nobody has opened looks
-// like.
-func (m *Model) keepScore() {
-	if !m.cost.Rated() || m.store == "" {
+// keepSize leaves the line counts where the queue can read them, so drawing
+// eighty rows costs no diff reads. A failure is silent: the counts are a
+// convenience, and a row with none is what a row nobody has opened looks like.
+func (m *Model) keepSize() {
+	if m.size == (rate.Size{}) || m.store == "" {
 		return
 	}
 
-	//nolint:errcheck // the rating is a convenience; nothing depends on it landing
-	_ = artifact.SaveScore(m.store, m.review.HeadSHA,
-		artifact.Cost{Total: m.cost.Total, Added: m.size.Added, Removed: m.size.Removed})
+	//nolint:errcheck // the counts are a convenience; nothing depends on them landing
+	_ = artifact.SaveSize(m.store, m.review.HeadSHA, artifact.Size{Added: m.size.Added, Removed: m.size.Removed})
 }
 
 // askStructure answers t: it reads the diff once, keeps the answer, and says so
@@ -3997,7 +3992,7 @@ func (m *Model) layout() (layout, where) {
 	}
 
 	if m.touring() {
-		lay.tour, lay.inline, lay.stops = true, !m.tourWide(), m.plan.Stops
+		lay.tour, lay.stops = true, m.plan.Stops
 	}
 
 	lay.trouble = m.trouble
@@ -4046,6 +4041,10 @@ func (m *Model) finish(was where) {
 	}
 
 	m.cursor = clamp(m.cursor, len(m.screen.rows)-1)
+	if m.cursor >= 0 && passed(m.screen.rows[m.cursor]) {
+		m.cursor = m.stopFrom(m.cursor, 1)
+	}
+
 	m.follow()
 	m.landOpen()
 
@@ -4128,6 +4127,9 @@ func (m *Model) stopFrom(from, step int) int {
 
 	return from
 }
+
+// firstStop is the first row the cursor can rest on, so gg does not land on a gap.
+func (m *Model) firstStop() int { return max(0, m.stopFrom(-1, 1)) }
 
 // lastStop is the final row the cursor can rest on, so G does not land on a foot.
 func (m *Model) lastStop() int {

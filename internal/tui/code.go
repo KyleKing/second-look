@@ -328,21 +328,19 @@ func commentMarker(c *artifact.Comment, index int, path string, lay layout, numW
 
 	return []row{closedRow(row{
 		kind: rowComment, path: path, comment: index, head: true, folded: true,
-		text: commentTitle(c) + " · " + plural(lines, "line"),
-	}, lay.width)}
+	}, lay.width, commentTitle(c), " · "+plural(lines, "line"))}
 }
 
 func threadMarker(t *threads.Thread, index int, path string, lay layout) []row {
 	return []row{closedRow(row{
 		kind: rowThread, path: path, comment: -1, thread: index, head: true, resolved: t.Resolved,
-		text: threadTitle(t),
-	}, lay.width)}
+	}, lay.width, threadHead(t), " · "+plural(len(t.Notes), "comment"))}
 }
 
-func closedRow(r row, width int) row {
-	if r.role = foldRole(width); r.role == 0 {
-		r.text = "▸ " + r.text
-	}
+// closedRow is a folded card drawn as one row: its title, then the count that
+// says what it holds, which a narrow frame cuts the title to keep.
+func closedRow(r row, width int, title, count string) row {
+	r.role, r.toggle = foldRole(width), toggleShut
 
-	return r
+	return spanned(r, chunk{text: title}, chunk{text: count}, hintSpan(foldKeys, openVerb))
 }

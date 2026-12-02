@@ -120,10 +120,9 @@ func threadRows(
 			head.text += " · " + head.answer
 		}
 
-		head.text += " · " + plural(len(whole)+len(replies), "line")
 		head.folded = true
 
-		return []row{closedRow(head, lay.width)}
+		return []row{closedRow(head, lay.width, head.text, " · "+plural(len(whole)+len(replies), "line"))}
 	}
 
 	rows = append(rows, replyRows(r, replies, index, path, lay, s.avail)...)
@@ -190,12 +189,17 @@ func replyRows(
 }
 
 func threadTitle(t *threads.Thread) string {
+	return threadHead(t) + " · " + plural(len(t.Notes), "comment")
+}
+
+// threadHead is a thread's title without its count.
+func threadHead(t *threads.Thread) string {
 	author := ""
 	if len(t.Notes) > 0 {
 		author = "@" + t.Notes[0].Author + " · "
 	}
 
-	return "⤷ " + author + threadState(t) + " · " + plural(len(t.Notes), "comment")
+	return "⤷ " + author + threadState(t)
 }
 
 func threadState(t *threads.Thread) string {
@@ -434,9 +438,14 @@ func (s *scribe) row(text string) row {
 // heading is the row a foldable block hangs from, marked so za finds it and
 // pointing the way the block is about to go.
 func (s *scribe) heading(block int, open bool, text string) row {
-	r := s.row(strings.Repeat(" ", bodyIndent) + arrow(open) + " " + text)
+	r := s.row(strings.Repeat(" ", bodyIndent) + text)
 	r.block = block + blockOffset
 	r.folded = !open
+	r.toggle = toggleShut
+
+	if open {
+		r.toggle = toggleOpen
+	}
 
 	return r
 }
@@ -444,7 +453,7 @@ func (s *scribe) heading(block int, open bool, text string) row {
 // holding is the row standing in for what was held back, which za opens the
 // same way the heading does.
 func (s *scribe) holding(block int, what string) row {
-	r := s.row(strings.Repeat(" ", holdIndent) + "… " + what + "  ")
+	r := s.row(strings.Repeat(" ", holdIndent) + what + "  ")
 	r.block = block + blockOffset
 	r.folded = true
 

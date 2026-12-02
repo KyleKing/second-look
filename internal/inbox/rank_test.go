@@ -12,7 +12,7 @@ import (
 // The order is what triage wants: drafts under everything, then what you have
 // started, then a priority label, a review only you were asked for, and the
 // area of the pull request opened last, and finally whichever has waited
-// longest. The rating orders nothing.
+// longest. The line count orders nothing.
 func TestRank(t *testing.T) {
 	t.Parallel()
 
@@ -28,7 +28,7 @@ func TestRank(t *testing.T) {
 		{Repository: "o/area", Number: 5, Created: at(3)},
 		{Repository: "o/alone", Number: 6, Created: at(4)},
 		{Repository: "o/urgent", Number: 7, Created: at(1)},
-		{Repository: "o/dear", Number: 8, Created: at(8)},
+		{Repository: "o/big", Number: 8, Created: at(8)},
 	}
 
 	known := map[int]inbox.Known{
@@ -36,12 +36,12 @@ func TestRank(t *testing.T) {
 		5: {Judgement: inbox.Judgement{Area: true}},
 		6: {Judgement: inbox.Judgement{Alone: true}},
 		7: {Judgement: inbox.Judgement{Priority: true}},
-		8: {Cost: 99, Rated: true},
+		8: {Added: 9000},
 	}
 
 	inbox.Rank(items, func(p *inbox.PullRequest) inbox.Known { return known[p.Number] })
 
-	want := []string{"o/started", "o/urgent", "o/alone", "o/area", "o/stale", "o/dear", "o/fresh", "o/draft"}
+	want := []string{"o/started", "o/urgent", "o/alone", "o/area", "o/stale", "o/big", "o/fresh", "o/draft"}
 
 	for i, name := range want {
 		if items[i].Repository != name {
@@ -65,17 +65,11 @@ func TestOrders(t *testing.T) {
 		return []inbox.PullRequest{
 			{Repository: "o/fresh", Number: 1, Updated: at(1)},
 			{Repository: "o/stale", Number: 2, Updated: at(9)},
-			{Repository: "o/big", Number: 4, Updated: at(2)},
-			{Repository: "o/small", Number: 5, Updated: at(3)},
-			{Repository: "a/unrated", Number: 6, Updated: at(5)},
+			{Repository: "a/first", Number: 6, Updated: at(5)},
 		}
 	}
 
-	known := map[int]inbox.Known{
-		4: {Reviewed: true, Cost: 70, Rated: true},
-		5: {Reviewed: true, Cost: 9, Rated: true},
-	}
-	by := func(p *inbox.PullRequest) inbox.Known { return known[p.Number] }
+	by := func(*inbox.PullRequest) inbox.Known { return inbox.Known{} }
 
 	for _, tc := range []struct {
 		name  string
@@ -83,8 +77,7 @@ func TestOrders(t *testing.T) {
 		first string
 	}{
 		{name: "by age", order: inbox.ByAge, first: "o/stale"},
-		{name: "by cost", order: inbox.ByCost, first: "o/small"},
-		{name: "by repository", order: inbox.ByRepository, first: "a/unrated"},
+		{name: "by repository", order: inbox.ByRepository, first: "a/first"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
@@ -118,13 +111,8 @@ func names(items []inbox.PullRequest) string {
 	return out.String()
 }
 
-// A rating is about the diff at one moment. The update time is what says so,
-// and a row pushed to since is one the number would mislead about, so ordering
-// it by age beats ordering it by a rating of a diff nobody can see any more.
-//
-// What was asked is the other half: a diff no grammar answered for is recorded
-// as read, so the queue does not fetch it again on every open.
-func TestRecallTakesOnlyTheRatingsStillAboutTheseRows(t *testing.T) {
+// A pushed row drops its size, and a diff that changed no code is not fetched again.
+func TestRecallTakesOnlyTheSizesStillAboutTheseRows(t *testing.T) {
 	t.Parallel()
 
 	was := time.Date(2026, time.September, 1, 0, 0, 0, 0, time.UTC)
@@ -135,37 +123,35 @@ func TestRecallTakesOnlyTheRatingsStillAboutTheseRows(t *testing.T) {
 		{Repository: "o/pushed", Number: 2, Updated: now},
 		{Repository: "o/unseen", Number: 3, Updated: was},
 		{Repository: "o/staged", Number: 4, Updated: was},
-		{Repository: "o/yaml", Number: 5, Updated: was},
+		{Repository: "o/layout", Number: 5, Updated: was},
 	}
 
-	ratings := artifact.Ratings{
-		"o/still#1":  {Updated: was, Cost: 12, Rated: true},
-		"o/pushed#2": {Updated: was, Cost: 70, Rated: true},
-		"o/staged#4": {Updated: was, Cost: 33, Rated: true},
-		"o/yaml#5":   {Updated: was},
+	sizes := artifact.Sizes{
+		"o/still#1":  {Updated: was, Size: artifact.Size{Added: 12}},
+		"o/pushed#2": {Updated: was, Size: artifact.Size{Added: 70}},
+		"o/staged#4": {Updated: was, Size: artifact.Size{Added: 33}},
+		"o/layout#5": {Updated: was},
 	}
 
-	// A staged review's own rating is read from the head it was staged at, so
-	// the queue's cache does not overwrite it.
-	known := map[string]inbox.Known{"o/staged#4": {Reviewed: true, Cost: 5, Rated: true}}
+	// A staged review's own size is read from the head it was staged at, so the
+	// queue's cache does not overwrite it.
+	known := map[string]inbox.Known{"o/staged#4": {Reviewed: true, Added: 5}}
 
-	asked := inbox.Recall(items, ratings, known)
+	asked := inbox.Recall(items, sizes, known)
 
 	for _, tc := range []struct {
 		key   string
-		cost  int
-		rated bool
+		added int
 		ask   bool
 	}{
-		{key: "o/still#1", cost: 12, rated: true, ask: true},
+		{key: "o/still#1", added: 12, ask: true},
 		{key: "o/pushed#2"},
 		{key: "o/unseen#3"},
-		{key: "o/staged#4", cost: 5, rated: true, ask: true},
-		{key: "o/yaml#5", ask: true},
+		{key: "o/staged#4", added: 5, ask: true},
+		{key: "o/layout#5", ask: true},
 	} {
-		got := known[tc.key]
-		if got.Rated != tc.rated || got.Cost != tc.cost {
-			t.Errorf("%s is %+v, want cost %d rated %v", tc.key, got, tc.cost, tc.rated)
+		if got := known[tc.key]; got.Added != tc.added {
+			t.Errorf("%s is %+v, want %d added", tc.key, got, tc.added)
 		}
 
 		if asked[tc.key] != tc.ask {

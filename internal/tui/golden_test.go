@@ -117,7 +117,7 @@ func TestTourFrames(t *testing.T) {
 		name string
 		keys []tea.KeyPressMsg
 	}{
-		{"tour", []tea.KeyPressMsg{{Code: 'n', Text: "n"}}},
+		{"tour", nil},
 		{"outline", []tea.KeyPressMsg{outline}},
 		{"features", []tea.KeyPressMsg{outline, {Code: tea.KeyTab}}},
 	}
@@ -141,8 +141,8 @@ func TestTourFrames(t *testing.T) {
 }
 
 // A frame laid out for one width and drawn at another is how a row outruns the
-// terminal: the rail and margin appear at tourWidth and the diff narrows under
-// them. Every row must stay inside the frame the terminal reported, on the
+// terminal: the rail appears at tourWidth and the diff narrows beside it.
+// Every row must stay inside the frame the terminal reported, on the
 // first frame at the assumed size and after a resize across that width.
 func TestResizeAcrossTheTourWidthKeepsEveryRowInsideTheFrame(t *testing.T) {
 	t.Parallel()
@@ -357,7 +357,6 @@ func TestAShapeChapterReadsTheEditOnce(t *testing.T) {
 
 			m := shaped(t)
 			m.Update(tea.WindowSizeMsg{Width: size[0], Height: size[1]})
-			go2(t, m, ']', ']')
 
 			goldenFrame(t, plain(m.Frame()))
 		})

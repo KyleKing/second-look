@@ -14,9 +14,8 @@ import (
 // shape is what the structural pass found, kept by hunk so completion can name
 // the symbols the diff touched.
 //
-// It is the same pass the review-cost rating already runs, so none of this
-// costs a subprocess of its own: it draws on what was read behind the first
-// frame.
+// It is the same pass that folds cosmetic hunks, so none of this costs a
+// subprocess of its own: it draws on what was read behind the first frame.
 type shape struct {
 	// touched is the symbols each hunk declared, changed, or removed.
 	touched map[hunkAt][]structure.Symbol

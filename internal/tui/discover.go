@@ -142,7 +142,7 @@ func (m *Model) fileGate(k string) (keys.Availability, bool) {
 			return keys.Refuse("no advisory client here"), true
 		}
 
-		if file, _ := m.lockedAt(); file == "" {
+		if _, pkgs := m.lockedAt(); pkgs == nil {
 			return keys.Refuse("no lockfile under the cursor"), true
 		}
 	default:

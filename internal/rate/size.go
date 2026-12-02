@@ -7,10 +7,7 @@ import (
 	"github.com/kyleking/second-look/internal/structure"
 )
 
-// Size is how many lines a change asks somebody to read. It is not the rating
-// and never orders anything: it is the one thing a reader can check the rating
-// against, since a 9 on eight hundred lines and a 9 on nine are different
-// claims.
+// Size is how many lines a change asks somebody to read. It orders nothing.
 type Size struct {
 	Added, Removed int
 }

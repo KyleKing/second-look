@@ -13,21 +13,18 @@ import (
 )
 
 // A change past tourFiles opens on the plain screen. The tour draws its rail
-// and margin beside the diff from tourWidth columns, and inline below that.
+// beside the diff from tourWidth columns.
 const (
-	tourFiles  = 60
-	tourWidth  = 160
-	railCols   = 30
-	marginCols = 44
-	labelCols  = 16
-	// The rail spends railGap on its mark and the spaces around a chapter's mode.
-	railGap = 4
+	tourFiles = 60
+	tourWidth = 160
+	railCols  = 30
+	labelCols = 16
+	// The rail spends railGap on its mark and the space before a chapter's progress.
+	railGap = 3
 	// A chapter's name gives glyphGap to its source glyph and the space either side of it.
 	glyphGap = 3
 	// The rail spends railEdge on its rule and the column before it.
 	railEdge = 2
-	// The margin spends marginRule on the space and rule that part it from the scrollbar.
-	marginRule = 2
 )
 
 // touring reports whether the diff is walked as a tour. A plan of one stop or
@@ -39,10 +36,10 @@ func (m *Model) touring() bool {
 func (m *Model) tourWide() bool { return m.touring() && m.width >= tourWidth }
 
 // diffWidth is the columns the diff itself is drawn in, which the tour's rail
-// and margin take from at full width.
+// takes from at full width.
 func (m *Model) diffWidth() int {
 	if m.tourWide() {
-		return m.width - railCols - marginCols
+		return m.width - railCols
 	}
 
 	return m.width
@@ -176,25 +173,27 @@ func (m *Model) tourGroup() (planGroup, bool) {
 	return m.screen.groups[at], true
 }
 
-// bodyLines is the rows, with the tour's rail and margin beside them where the
-// frame is wide enough to hold all three.
+// bodyLines is the rows, with the tour's rail beside them where the frame is
+// wide enough to hold both.
 func (m *Model) bodyLines() []string {
 	rows := m.rowLines()
 	if !m.tourWide() {
 		return rows
 	}
 
-	mid := m.diffWidth()
-	rail, margin := m.railLines(len(rows)), m.marginLines(len(rows))
+	rail := m.railLines(len(rows))
 
 	out := make([]string, len(rows))
 	for i := range rows {
-		out[i] = rail[i] + pad(rows[i], mid) + margin[i]
+		out[i] = rail[i] + rows[i]
 	}
 
 	return out
 }
 
+// railLines is the stops and chapters, the one the cursor is in lit, the ones
+// read through receding behind a tick, and each chapter's read progress where
+// the plain screen would have named its mode.
 func (m *Model) railLines(h int) []string {
 	g, _ := m.tourGroup()
 	w := railCols - railEdge
@@ -209,8 +208,8 @@ func (m *Model) railLines(h int) []string {
 		line(countHead("stops", g.stop, n), m.styles.head.Render)
 
 		for i, s := range m.plan.Stops {
-			line(m.railMark(i+1 == g.stop, m.readAll(stopRefs(s)))+strconv.Itoa(i+1)+" "+s.What,
-				m.railFace(i+1 == g.stop))
+			done := m.readAll(stopRefs(s))
+			line(railMark(i+1 == g.stop, done)+strconv.Itoa(i+1)+" "+s.What, m.railFace(i+1 == g.stop, done))
 		}
 
 		line("", m.styles.note.Render)
@@ -235,16 +234,24 @@ func (m *Model) railLines(h int) []string {
 	for i := top; i < len(m.plan.Chapters) && len(out) < h; i++ {
 		c := m.plan.Chapters[i]
 		here := i+1 == g.chapter || (g.stop > 0 && i == holding)
-		name := c.Source.Glyph() + " " + fitName(c.Name, names, w-len(c.Mode)-railGap-glyphGap)
-		gap := strings.Repeat(" ", max(1, w-railGap-textWidth(name)-len(c.Mode)))
+		read, total := m.readOf(c.Hunks)
+		done := total > 0 && read == total
 
-		line(m.railMark(here, m.readAll(c.Hunks))+name+gap+string(c.Mode), m.railFace(here))
+		tail := fmt.Sprintf("%d/%d", read, total)
+		if c.Mode != plan.ModeRead {
+			tail = string(c.Mode) + " " + tail
+		}
+
+		name := c.Source.Glyph() + " " + fitName(c.Name, names, w-textWidth(tail)-railGap-glyphGap)
+		gap := strings.Repeat(" ", max(1, w-railGap-textWidth(name)-textWidth(tail)))
+
+		line(railMark(here, done)+name+gap+tail, m.railFace(here, done))
 	}
 
 	line("", m.styles.note.Render)
 
-	for _, l := range wrap(m.plan.Basis, w-1) {
-		line(l, m.styles.note.Render)
+	if basis, _, _ := strings.Cut(m.plan.Basis, ":"); basis != "" {
+		line(basis, m.styles.note.Render)
 	}
 
 	if n := len(m.plan.Problems); n > 0 {
@@ -254,19 +261,15 @@ func (m *Model) railLines(h int) []string {
 	line(bareLine(m.styles, [][2]string{{keyOf(m.keys.Tour), "plain"}, {keyOf(m.keys.Outline), "outline"}}),
 		func(s ...string) string { return strings.Join(s, "") })
 
-	return m.divided(block(out, h, w+1), true)
+	return m.divided(block(out, h, w+1))
 }
 
-// divided draws the rule between a tour panel and the diff, on the side facing it.
-func (m *Model) divided(lines []string, left bool) []string {
+// divided draws the rule between the rail and the diff.
+func (m *Model) divided(lines []string) []string {
 	rule := m.styles.edge.Render(panelRule)
 
 	for i, l := range lines {
-		if left {
-			lines[i] = l + rule
-		} else {
-			lines[i] = " " + rule + l
-		}
+		lines[i] = l + rule
 	}
 
 	return lines
@@ -294,10 +297,10 @@ func capitalize(s string) string {
 	return strings.ToUpper(s[:1]) + s[1:]
 }
 
-func (*Model) railMark(here, read bool) string {
+func railMark(here, read bool) string {
 	switch {
 	case here:
-		return "▸ "
+		return cursorBar + " "
 	case read:
 		return "✓ "
 	}
@@ -305,85 +308,15 @@ func (*Model) railMark(here, read bool) string {
 	return "  "
 }
 
-func (m *Model) railFace(here bool) func(...string) string {
-	if here {
-		return m.styles.selected.Render
-	}
-
-	return m.styles.body.Render
-}
-
-func (m *Model) marginLines(h int) []string {
-	g, ok := m.tourGroup()
-	w := marginCols - indent - marginRule
-
-	var out []string
-
-	add := func(text string, style func(...string) string) {
-		for _, l := range wrap(text, w) {
-			out = append(out, pad(" "+style(l), marginCols-marginRule))
-		}
-	}
-
+func (m *Model) railFace(here, read bool) func(...string) string {
 	switch {
-	case !ok:
-	case g.stop > 0:
-		s := m.plan.Stops[g.stop-1]
-		add(g.name, m.styles.head.Render)
-		add(s.What, m.styles.body.Render)
-
-		if s.Then != "" {
-			out = append(out, "")
-			add("→ "+s.Then, m.styles.note.Render)
-		}
-
-		out = append(out, "")
-		add(s.Source.Glyph()+" "+sourceWord(s.Source), m.styles.note.Render)
-
-		if at := m.chapterOf(g); at >= 0 {
-			out = append(out, "")
-			m.chapterNote(at, add)
-		}
-	case g.chapter > 0:
-		m.chapterNote(g.chapter-1, add)
+	case here:
+		return m.styles.selected.Render
+	case read:
+		return m.styles.behind.Render
 	}
 
-	if next := m.nextGroup(); next != "" {
-		out = append(out, "")
-		add("next: "+next, m.styles.note.Render)
-	}
-
-	return m.divided(block(out, h, marginCols-marginRule), false)
-}
-
-func (m *Model) chapterNote(at int, add func(string, func(...string) string)) {
-	c := m.plan.Chapters[at]
-	add(fmt.Sprintf("Chapter %d of %d · %s", at+1, len(m.plan.Chapters), c.Mode), m.styles.head.Render)
-	add(c.Name, m.styles.file.Render)
-
-	if c.Why != "" {
-		add(c.Why, m.styles.body.Render)
-	}
-
-	add(c.Source.Glyph()+" "+sourceWord(c.Source), m.styles.note.Render)
-
-	if c.Feature != "" {
-		add("part of "+c.Feature, m.styles.note.Render)
-	}
-}
-
-func (m *Model) nextGroup() string {
-	at := m.tourAt()
-	if at < 0 || at+1 >= len(m.screen.groups) {
-		return ""
-	}
-
-	g := m.screen.groups[at+1]
-	if g.stop > 0 {
-		return g.name + " · " + m.plan.Stops[g.stop-1].What
-	}
-
-	return g.name
+	return m.styles.hunk.Render
 }
 
 // chapterOf is which chapter holds a stop's hunk, or -1.
@@ -417,13 +350,22 @@ func sourceWord(s plan.Source) string {
 func stopRefs(s plan.Stop) []order.Ref { return []order.Ref{s.Ref} }
 
 func (m *Model) readAll(refs []order.Ref) bool {
+	read, total := m.readOf(refs)
+
+	return total > 0 && read == total
+}
+
+// readOf is how many of refs have been read, and how many there are.
+func (m *Model) readOf(refs []order.Ref) (int, int) {
+	n := 0
+
 	for _, r := range refs {
-		if !m.done[hunkAt{Path: r.Path, Hunk: r.Hunk}] {
-			return false
+		if m.done[hunkAt{Path: r.Path, Hunk: r.Hunk}] {
+			n++
 		}
 	}
 
-	return len(refs) > 0
+	return n, len(refs)
 }
 
 // block is lines as exactly h rows, each padded to width.
@@ -443,8 +385,9 @@ func block(lines []string, h, width int) []string {
 
 // tourStrip is the rail as one line: a segment per stop and chapter sized by
 // what it changes. The groups around the cursor keep their names while there
-// is room to, and the rest collapse into a "+N" group on each side.
-func (m *Model) tourStrip(room int) string {
+// is room to, and the rest collapse into a "+N" group on each side. Beside the
+// rail, which already names every group, it draws no names.
+func (m *Model) tourStrip(room int, named bool) string {
 	at := m.tourAt()
 	if at < 0 {
 		return ""
@@ -456,7 +399,11 @@ func (m *Model) tourStrip(room int) string {
 
 	for k, g := range m.screen.groups {
 		label := strconv.Itoa(g.stop)
-		if g.stop == 0 {
+
+		switch {
+		case !named:
+			label = ""
+		case g.stop == 0:
 			label = fitName(stripName(g), names, labelCols)
 		}
 

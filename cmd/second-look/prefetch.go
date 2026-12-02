@@ -154,7 +154,7 @@ func (s *inboxScreen) readyWord() string {
 }
 
 func keyOf(p *inbox.PullRequest) string {
-	return artifact.RatingKey(p.Repository, p.Number)
+	return artifact.PRKey(p.Repository, p.Number)
 }
 
 // prunePrefetched discards the reviews this session staged ahead that the queue
@@ -178,7 +178,7 @@ func (s *inboxScreen) prunePrefetched() {
 
 	for i := range rows {
 		r := &rows[i]
-		key := artifact.RatingKey(r.Repository, r.Number)
+		key := artifact.PRKey(r.Repository, r.Number)
 
 		if !s.fetched[key] || holds[key] || r.Total() > 0 || r.Body || r.Broken != "" {
 			continue

@@ -35,7 +35,7 @@ func (c Change) Cosmetic() bool { return c != ChangeCode }
 type Reading struct {
 	Change Change
 	// Kind is the strongest thing the hunk did to any symbol it touches, which
-	// is the signal the review-cost rating multiplies the rest by.
+	// is what weighs most in the reading order.
 	Kind Kind
 	// Symbols is every declaration the hunk touched and what it did to each, in
 	// name order. A hunk that only changed a body touches none: the symbol it

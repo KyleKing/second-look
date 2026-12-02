@@ -33,7 +33,7 @@ func (s *inboxScreen) paint() {
 			s.buckets[i].Items = items
 			painted = true
 
-			for key := range inbox.Recall(items, s.ratings, s.local) {
+			for key := range inbox.Recall(items, s.sizes, s.local) {
 				s.asked[key] = true
 			}
 

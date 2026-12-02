@@ -2051,7 +2051,7 @@ func inboxCmd(ctx context.Context, args []string, stdin io.Reader, stdout io.Wri
 		return err
 	}
 
-	inbox.Attach(buckets, artifact.LoadRatings(), known)
+	inbox.Attach(buckets, artifact.LoadSizes(), known)
 
 	if asJSON == jsonArg {
 		return writeJSON(stdout, buckets)

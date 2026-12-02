@@ -100,19 +100,6 @@ func writeSetTo(store string, number int, text string) (string, error) {
 	return path, nil
 }
 
-// dispatchWord is what T offers right now, so the footer names the act
-// rather than always saying "dispatch" whatever state the review is in.
-func (m *Model) dispatchWord() string {
-	switch {
-	case m.agentStart != nil:
-		return "agent"
-	case len(m.review.Todos()) > 0:
-		return "hand back"
-	}
-
-	return draftWord
-}
-
 func unread(n int, path string) string {
 	return fmt.Sprintf("%s written to %s; nothing is configured to read it", plural(n, "todo"), path)
 }

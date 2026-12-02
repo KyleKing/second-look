@@ -1,5 +1,5 @@
 
-  jj-diff#42                                                                     3 files · +5 −1   read 1 of 4 hunks   ◆ 1 to judge     4%
+  jj-diff#42                                                                                       ◆ 1 to judge   read 1 of 4 hunks     4%
   1 ━━●━━━━━━━━━━━━━━  the lock's call… ─────────────────  api ──────────────────────────────────  gen ─────────────────────────────────  
    
   ▌◆ stop 1 of 1 · the core decision                                                                                                      
@@ -25,8 +25,8 @@
      1   func route() {                                                                                                                   
      2 +     serve(12)                                                                                                                    
    
-   § gen  1 file · 1 hunk  za raw
-       gen/client.go  1 hunk  za raw ─────────────────────────────────────────────────────────────────────────────────────────────────────
+   ▸ § gen  1 file · 1 hunk
+       ▸ gen/client.go  1 hunk ───────────────────────────────────────────────────────────────────────────────────────────────────────────
   
   
   
@@ -37,4 +37,4 @@
   
   
   
-   ▸ next  3 hunks not yet read · ]u next unread  ] go to   m mark   e write   i comment   P publish   ? help   q quit
+   ▸ next  3 hunks not yet read · ]u next unread  ] go to   ? help

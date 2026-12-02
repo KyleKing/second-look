@@ -117,9 +117,7 @@ NAMING A PULL REQUEST
       W hides more: every hunk a parser says changed no code, which adds a
       re-wrap across line boundaries and a comment nobody has to re-read. The
       grammars come from ast-grep, so W says so where that is not installed and
-      w keeps working either way. The same pass rates the change, which is the
-      cost in the title bar: a signature change outweighs anything a body does,
-      a new capability the change reaches counts, and size is the tiebreaker.
+      w keeps working either way.
 
       Files are grouped by the directory they sit in, which in a Go tree is one
       package, with the file and hunk counts on each heading so a directory can
@@ -324,17 +322,16 @@ NAMING A PULL REQUEST
       the row it was opened from, or to the row that took its place where the
       review has since posted.
 
-      Each bucket is ordered for triage rather than by recency: what you have
-      already started here, then the smallest of what an earlier read rated,
-      then what has waited longest, with drafts under all of it. Every signal
-      comes off this laptop, so ordering costs no API call, and a row carries
-      the rating where a cached diff was there to work it out.
+      Each bucket is ordered for triage rather than by recency. Drafts sink to
+      the bottom. Above them come reviews you have already started here, then a
+      priority label, then a request where you are the only person asked, then
+      one in the area of the pull request you opened last, and then the oldest.
+      The line counts order nothing.
 
       The pipe and --json answer in that same order, and each row there carries
-      reviewed, cost, rated, added, and removed: what this laptop already knows
-      about it. So whatever works through a queue reads the cheap rows and the
-      ones already started first, without fetching a diff to find out which
-      those are.
+      reviewed, added, and removed: what this laptop already knows about it. So
+      whatever works through a queue takes the ones already started first, and
+      a row with no counts is one nobody has measured.
 
       enter reviews the pull request under the cursor, C moves a checkout onto
       it, i comments on the pull request itself in $EDITOR, P then a approves

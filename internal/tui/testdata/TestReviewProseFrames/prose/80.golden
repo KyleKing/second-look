@@ -1,8 +1,8 @@
 
-jj-diff#42                                                2 files · +2 −1     0%
+jj-diff#42                                                             file   3%
 vcs ●───────────────────────────────────────────────────────────────────────┊─  
-▌                                                                              ┃
-     internal/vcs/diff.go  +2 -1                                               ┃
+                                                                               ┃
+▌    internal/vcs/diff.go  +2 -1                                               ┃
        func Parse(r io.Reader) ([]Hunk, error) { ──────────────────────────────┃
   14       first := 1                                                          ┃
   15 +     lines, err := split(r)                                              ┃
@@ -21,4 +21,4 @@ vcs ●────────────────────────�
       ┃    duplicate ask                                                       │
       ┃ - it does have two live questionnaires sharing a name                  │
       ┃                                                                        │
- everything open  j/k line   ] go to   \\ code   P publish   ? help   q quit
+ everything open  space read   za fold   ? help

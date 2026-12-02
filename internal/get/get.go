@@ -91,7 +91,7 @@ func Run(ctx context.Context, out io.Writer, t Target) error {
 	return sweep(out, t.Store)
 }
 
-// sweep clears the diff, threads, and rating cached against a head no staged
+// sweep clears the diff, threads, and size cached against a head no staged
 // review is pinned to any more. A pull request pushed to a dozen times would
 // otherwise leave a dozen copies of its diff behind, and nothing else collects
 // them.

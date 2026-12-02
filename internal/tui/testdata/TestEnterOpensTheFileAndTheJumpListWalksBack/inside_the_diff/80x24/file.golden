@@ -1,5 +1,5 @@
 
-jj-diff#42                                    2 files · +2 −1   checking…    75%
+jj-diff#42                                                      checking…    75%
 vcs ───────────────────────────────────────────────────●────────────────┊─  file
    4   line 4 of internal/vcs/diff.go                                          │
    5   line 5 of internal/vcs/diff.go                                          ┃
@@ -21,4 +21,4 @@ vcs ─────────────────────────�
                                                                                ┃
                                                                                ┃
                                                                                ┃
- esc back   j/k line   ] go to   i comment   P publish   ? help   q quit
+ esc back   i comment   space read   v range   K what is this   ? help

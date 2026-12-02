@@ -18,13 +18,13 @@ import (
 
 	"github.com/kyleking/second-look/internal/artifact"
 	"github.com/kyleking/second-look/internal/checkouts"
-	"github.com/kyleking/second-look/internal/cost"
 	"github.com/kyleking/second-look/internal/get"
 	"github.com/kyleking/second-look/internal/ghrun"
 	"github.com/kyleking/second-look/internal/humanize"
 	"github.com/kyleking/second-look/internal/inbox"
 	"github.com/kyleking/second-look/internal/labels"
 	"github.com/kyleking/second-look/internal/lease"
+	"github.com/kyleking/second-look/internal/measure"
 	"github.com/kyleking/second-look/internal/post"
 	"github.com/kyleking/second-look/internal/snapshot"
 	"github.com/kyleking/second-look/internal/structure"
@@ -60,28 +60,25 @@ type inboxScreen struct {
 	work  func(owner string) bool
 	scope int
 	// local is what this laptop already holds for each pull request: a prepared
-	// review, and what its cached diff was rated. It is read once when the
-	// screen opens, since ordering a queue by it must cost no API calls.
+	// review, and the size of its cached diff. It is read once when the screen
+	// opens, since the first frame must cost no API calls for it.
 	local map[string]inbox.Known
 	// armed is the row A was pressed on. Approving is the one thing here that
 	// cannot be taken back by deleting something, so it takes the key twice.
 	armed string
-	// ratings is what earlier runs made of these pull requests, read off disk
-	// when the screen opens and written back when the last row is rated, and
-	// asked is every row one of them already fetched the diff of.
-	ratings artifact.Ratings
-	asked   map[string]bool
-	// rated carries a row's cost back from the pool that fetched its diff, and
-	// slots is how many of those may run at once. An API read per row is worth
-	// the order it buys and not worth eighty at once.
-	rated chan costMsg
-	slots chan struct{}
-	// waiting counts the ratings still out, and listening marks the one command
-	// reading them, since two would each take a message and re-issue.
+	// sizes is written back once the last measurement lands, and asked is every row
+	// whose diff has already been fetched.
+	sizes artifact.Sizes
+	asked map[string]bool
+	// measurements carries sizes back from the pool, and slots bounds how many
+	// diff reads run at once.
+	measurements chan sizeMsg
+	slots        chan struct{}
+	// listening marks the one command reading measurements, since two would each re-issue.
 	pending   int
 	listening bool
 	// budget is what is left of GitHub's hourly allowance, nil until the read
-	// answers, and queued is the rows waiting on that answer. Rating is the one
+	// answers, and queued is the rows waiting on that answer. Measuring is the one
 	// thing here that makes a burst of reads nobody asked for, so it asks what
 	// it can afford before it starts.
 	budget *github.Allowance
@@ -97,7 +94,7 @@ type inboxScreen struct {
 	// ahead is how many reviews to keep staged in front of the cursor, from the
 	// config.
 	ahead int
-	// short marks a run that left rows unrated because the hourly allowance
+	// short marks a run that left rows unmeasured because the hourly allowance
 	// would not cover them, which is a different thing from a diff that could
 	// not be read and wants saying differently.
 	short bool
@@ -107,7 +104,7 @@ type inboxScreen struct {
 	unread int
 	// lanes is what the screen draws: the default lanes made from the
 	// searches, or the configured sections as they answered. It is rebuilt by
-	// regroup whenever a search, the facts, or a rating lands.
+	// regroup whenever a search or the facts land.
 	lanes []inbox.Bucket
 	// facts are what the one batched read answered, and viewer the login it was
 	// read as. factsOut marks the read in flight, and factsErr says why the
@@ -141,24 +138,16 @@ type inboxScreen struct {
 	seen map[string]bool
 }
 
-// howManyAtOnce bounds the diffs the rating pool fetches. It is small because
-// each row is a network read the reader did not ask for: the queue is already
-// drawn and this only reorders it.
+// howManyAtOnce is small because the reader did not ask for these network reads.
 const howManyAtOnce = 4
 
-// costMsg is one row's rating.
-type costMsg struct {
+// sizeMsg is one row's line counts.
+type sizeMsg struct {
 	key  string
 	when time.Time
-	cost int
-	// added and removed are how many lines the same read counted.
-	added, removed int
-	// read says the diff was fetched, whatever the grammar then made of it, and
-	// rated says a grammar answered. A row that was read and not rated is still
-	// recorded, so it is not fetched again until it is pushed to; a row that
-	// could not be read is not, since the next open may reach it.
-	read  bool
-	rated bool
+	size artifact.Size
+	// read is false for a diff that could not be fetched, which is not recorded.
+	read bool
 }
 
 // handoff is an action the screen carried out with the row it was pressed on.
@@ -473,7 +462,7 @@ type bucketMsg struct {
 func (s *inboxScreen) Start() tea.Cmd {
 	s.local = localKnowledge()
 
-	s.ratings = artifact.LoadRatings()
+	s.sizes = artifact.LoadSizes()
 	s.asked = map[string]bool{}
 	s.buckets = s.plan()
 	s.waiting = len(s.buckets)
@@ -487,7 +476,7 @@ func (s *inboxScreen) Start() tea.Cmd {
 	s.pending, s.listening, s.unread = 0, false, 0
 	s.budget, s.queued, s.spent, s.short = nil, nil, 0, false
 	s.fetching, s.ready, s.fetched = 0, 0, map[string]bool{}
-	s.rated = make(chan costMsg, ratingBuffer)
+	s.measurements = make(chan sizeMsg, sizeBuffer)
 	s.slots = make(chan struct{}, howManyAtOnce)
 
 	cmds := make([]tea.Cmd, 0, len(s.buckets)+1)
@@ -511,11 +500,11 @@ func (s *inboxScreen) Start() tea.Cmd {
 	return tea.Batch(cmds...)
 }
 
-// ratingBuffer is how many answers the pool may leave waiting for the loop.
+// sizeBuffer is how many answers the pool may leave waiting for the loop.
 // It only has to outrun one keystroke, since the loop drains one per message.
-const ratingBuffer = 64
+const sizeBuffer = 64
 
-// Absorb takes a search or a rating that has answered. It runs on the program's
+// Absorb takes a search or a measurement that has answered. It runs on the program's
 // own loop, so this is the one place the buckets and what is known are written.
 func (s *inboxScreen) Absorb(msg tea.Msg) (tea.Cmd, bool) {
 	switch answered := msg.(type) {
@@ -523,8 +512,8 @@ func (s *inboxScreen) Absorb(msg tea.Msg) (tea.Cmd, bool) {
 		return s.absorbBucket(answered), true
 	case budgetMsg:
 		return s.absorbBudget(answered), true
-	case costMsg:
-		return s.absorbCost(answered), true
+	case sizeMsg:
+		return s.absorbSize(answered), true
 	case prefetchedMsg:
 		s.absorbPrefetch(answered)
 
@@ -541,7 +530,7 @@ func (s *inboxScreen) absorbBucket(answered bucketMsg) tea.Cmd {
 		return nil
 	}
 
-	for key := range inbox.Recall(answered.bucket.Items, s.ratings, s.local) {
+	for key := range inbox.Recall(answered.bucket.Items, s.sizes, s.local) {
 		s.asked[key] = true
 	}
 
@@ -553,15 +542,15 @@ func (s *inboxScreen) absorbBucket(answered bucketMsg) tea.Cmd {
 	s.waiting--
 	s.regroup()
 
-	rate := s.rate(answered.bucket.Items)
+	measuring := s.measure(answered.bucket.Items)
 
 	if s.waiting > 0 {
-		return rate
+		return measuring
 	}
 
 	s.save()
 
-	return tea.Batch(rate, s.readFacts())
+	return tea.Batch(measuring, s.readFacts())
 }
 
 // factsMsg is the batched read of reviews, checks, and changed paths, and the
@@ -652,12 +641,8 @@ func (s *inboxScreen) Resume() tea.Cmd {
 	for key := range s.seen {
 		known := fresh[key]
 
-		if r, ok := s.ratings[key]; ok {
-			known.Added, known.Removed = r.Added, r.Removed
-
-			if r.Rated {
-				known.Cost, known.Rated = r.Cost, true
-			}
+		if was, ok := s.sizes[key]; ok {
+			known.Added, known.Removed = was.Added, was.Removed
 		}
 
 		s.local[key] = known
@@ -693,9 +678,8 @@ func (s *inboxScreen) Resume() tea.Cmd {
 	}
 }
 
-// regroup rebuilds what is drawn from the searches, the facts, and the ratings
-// held so far. The list keeps the cursor on the row it was on, so a row moving
-// lane under a reader who has started reading does not move the reader.
+// regroup rebuilds what is drawn from the searches and the facts held so far.
+// The list keeps the cursor on its row, so a row changing lane does not move the reader.
 func (s *inboxScreen) regroup() {
 	c := inbox.Context{Viewer: s.viewer, Priority: s.priority, Area: s.area}
 
@@ -713,12 +697,10 @@ func (s *inboxScreen) regroup() {
 	s.lanes = inbox.Lanes(s.buckets, s.facts, c, s.local, inbox.Orders[0].Order)
 }
 
-// absorbCost records one rating and puts the queue back in order around it. The
-// list screen keeps the cursor on the row it was on, so a row moving under a
-// reader who has started reading does not move the reader.
-func (s *inboxScreen) absorbCost(answered costMsg) tea.Cmd {
+// absorbSize records one row's line counts.
+func (s *inboxScreen) absorbSize(answered sizeMsg) tea.Cmd {
 	// An empty key is the canceled context, which is the screen closing rather
-	// than a row that could not be rated.
+	// than a row that could not be measured.
 	if answered.key == "" {
 		s.listening = false
 
@@ -728,27 +710,13 @@ func (s *inboxScreen) absorbCost(answered costMsg) tea.Cmd {
 	s.pending--
 
 	if answered.read {
-		s.ratings[answered.key] = artifact.Rating{
-			Updated: answered.when, Cost: answered.cost, Rated: answered.rated,
-			Added: answered.added, Removed: answered.removed,
-		}
+		s.sizes[answered.key] = artifact.SizeAt{Updated: answered.when, Size: answered.size}
+
+		known := s.local[answered.key]
+		known.Added, known.Removed = answered.size.Added, answered.size.Removed
+		s.local[answered.key] = known
 	} else {
 		s.unread++
-	}
-
-	if answered.read {
-		known := s.local[answered.key]
-		known.Added, known.Removed = answered.added, answered.removed
-
-		if answered.rated {
-			known.Cost, known.Rated = answered.cost, true
-		}
-
-		s.local[answered.key] = known
-	}
-
-	if answered.rated {
-		s.regroup()
 	}
 
 	if s.pending > 0 {
@@ -757,25 +725,20 @@ func (s *inboxScreen) absorbCost(answered costMsg) tea.Cmd {
 
 	s.listening = false
 
-	// The file is written once the queue is rated rather than per row: it is
+	// The file is written once the queue is measured rather than per row: it is
 	// one file for every repository, so a write per answer would be eighty
 	// rewrites of the same thing.
-	if err := artifact.SaveRatings(s.ratings); err != nil {
+	if err := artifact.SaveSizes(s.sizes); err != nil {
 		return nil
 	}
 
 	return nil
 }
 
-// rate sends every row nobody has rated to the pool, and returns the command
-// that reads the answers back.
-//
-// A bucket short enough to read at a glance is left in the order its search
-// answered, because a read per row buys nothing there. Rating also needs a
-// grammar, so where none is installed nothing is fetched: a number built from
-// no parsed hunk is a hunk count wearing a rating's clothes.
-func (s *inboxScreen) rate(items []inbox.PullRequest) tea.Cmd {
-	if len(items) < inbox.WorthRating || !structure.Available() {
+// measure sends a long bucket to the pool. A short one is left to restedOn.
+func (s *inboxScreen) measure(items []inbox.PullRequest) tea.Cmd {
+	// A count without ast-grep would include cosmetic hunks, so nothing is fetched for one.
+	if len(items) < inbox.WorthMeasuring || !structure.Available() {
 		return nil
 	}
 
@@ -784,15 +747,10 @@ func (s *inboxScreen) rate(items []inbox.PullRequest) tea.Cmd {
 	return s.spend()
 }
 
-// restedOn rates the row the cursor has stopped on.
-//
-// The burst leaves two kinds of row unrated: one in a bucket short enough to
-// read at a glance, where a read per row buys nothing, and one the hourly
-// allowance would not cover. Both are worth a read once somebody is actually
-// looking at them, which bounds what an unrated queue costs to what is read
-// rather than to what was searched for.
+// restedOn measures the row under the cursor, which covers short buckets and rows
+// the hourly allowance did not.
 func (s *inboxScreen) restedOn(key string) tea.Cmd {
-	if s.local[key].Rated || s.asked[key] || !structure.Available() {
+	if measured(s.local[key]) || s.asked[key] || !structure.Available() {
 		return nil
 	}
 
@@ -821,14 +779,14 @@ func (s *inboxScreen) rowFor(key string) (inbox.PullRequest, bool) {
 	return inbox.PullRequest{}, false
 }
 
-// budgetMsg is what is left of the hourly allowance a rating spends.
+// budgetMsg is what is left of the hourly allowance a measurement spends.
 type budgetMsg struct {
 	left github.Allowance
 	err  error
 }
 
 // absorbBudget releases whatever was waiting on the answer. A read that failed
-// is not a reason to leave a queue unordered, so the burst goes ahead: the
+// is not a reason to leave a queue unmeasured, so the burst goes ahead: the
 // worst it can do is what it did before anything asked.
 func (s *inboxScreen) absorbBudget(answered budgetMsg) tea.Cmd {
 	left := answered.left
@@ -846,8 +804,8 @@ func (s *inboxScreen) absorbBudget(answered budgetMsg) tea.Cmd {
 // second for.
 //
 // The pool has to cover the burst twice over, so the queue never spends more
-// than half of what is left. Ordering a queue is what leads to opening the
-// reviews in it, and those are reads too: a queue ordered perfectly by a pool
+// than half of what is left. Reading a queue is what leads to opening the
+// reviews in it, and those are reads too: a queue measured completely by a pool
 // with nothing left in it has spent the budget on the index and none on the
 // book.
 func (s *inboxScreen) spend() tea.Cmd {
@@ -863,8 +821,8 @@ func (s *inboxScreen) spend() tea.Cmd {
 	for i := range want {
 		p := want[i]
 
-		key := artifact.RatingKey(p.Repository, p.Number)
-		if s.local[key].Rated || s.asked[key] {
+		key := artifact.PRKey(p.Repository, p.Number)
+		if measured(s.local[key]) || s.asked[key] {
 			continue
 		}
 
@@ -877,7 +835,7 @@ func (s *inboxScreen) spend() tea.Cmd {
 		s.asked[key] = true
 		started++
 
-		go s.rateOne(key, p)
+		go s.measureOne(key, p)
 	}
 
 	s.pending += started
@@ -892,10 +850,7 @@ func (s *inboxScreen) spend() tea.Cmd {
 	return s.listen()
 }
 
-// keepBack is how much of the allowance the queue leaves for what ordering it
-// leads to. Spending at most half means the reviews the order names are still
-// affordable: a queue sorted perfectly by an exhausted pool spent the budget on
-// the index and none of it on the book.
+// keepBack leaves half the allowance for the reviews opened from the queue.
 const keepBack = 2
 
 // affords reports whether the allowance covers n more reads with as much again
@@ -909,36 +864,33 @@ func (s *inboxScreen) affords(n int) bool {
 	return s.budget.Covers(keepBack * (s.spent + n))
 }
 
-func (s *inboxScreen) rateOne(key string, p inbox.PullRequest) {
+func (s *inboxScreen) measureOne(key string, p inbox.PullRequest) {
 	s.slots <- struct{}{}
 	defer func() { <-s.slots }()
 
-	answer := costMsg{key: key, when: p.Updated}
+	answer := sizeMsg{key: key, when: p.Updated}
 
-	if score, size, err := cost.Of(s.ctx, ".", p.Repository, p.Number); err == nil {
+	if size, err := measure.Of(s.ctx, ".", p.Repository, p.Number); err == nil {
 		answer.read = true
-		answer.cost, answer.rated = score.Total, score.Rated()
-		answer.added, answer.removed = size.Added, size.Removed
+		answer.size = artifact.Size{Added: size.Added, Removed: size.Removed}
 	}
 
 	select {
-	case s.rated <- answer:
+	case s.measurements <- answer:
 	case <-s.ctx.Done():
 	}
 }
 
-// listen waits for one rating. A canceled context answers with a rating that
-// records nothing, so the loop stops rather than waiting on a pool that is
-// going away with the screen.
+// listen answers a canceled context with an empty message, so the loop stops.
 func (s *inboxScreen) listen() tea.Cmd {
-	rated, done := s.rated, s.ctx.Done()
+	measurements, done := s.measurements, s.ctx.Done()
 
 	return func() tea.Msg {
 		select {
-		case answered := <-rated:
+		case answered := <-measurements:
 			return answered
 		case <-done:
-			return costMsg{}
+			return sizeMsg{}
 		}
 	}
 }
@@ -948,8 +900,8 @@ func (s *inboxScreen) known(p *inbox.PullRequest) inbox.Known {
 	return s.local[fmt.Sprintf("%s#%d", p.Repository, p.Number)]
 }
 
-// localKnowledge reads every review staged on this laptop and whatever each one
-// rated its diff. A queue is ordered from it, so nothing here reaches GitHub
+// localKnowledge reads every review staged on this laptop and the size cached
+// for each one's diff. A queue is ordered from it, so nothing here reaches GitHub
 // and a failure leaves the queue in the order the searches answered.
 //
 // It is never nil, since Recall writes what it recovers into this map.
@@ -964,10 +916,9 @@ func localKnowledge() map[string]inbox.Known {
 	for i := range rows {
 		r := &rows[i]
 
-		was, rated := artifact.LoadScore(filepath.Dir(filepath.Dir(r.Path)), r.HeadSHA)
-		out[artifact.RatingKey(r.Repository, r.Number)] = inbox.Known{
-			Reviewed: true, Cost: was.Total, Rated: rated,
-			Added: was.Added, Removed: was.Removed,
+		was, _ := artifact.LoadSize(filepath.Dir(filepath.Dir(r.Path)), r.HeadSHA)
+		out[artifact.PRKey(r.Repository, r.Number)] = inbox.Known{
+			Reviewed: true, Added: was.Added, Removed: was.Removed,
 			Ready: r.Ready, Draft: r.Draft, Replies: r.Replies,
 		}
 	}
@@ -986,12 +937,11 @@ func (s *inboxScreen) state() tui.State {
 
 		return tui.State{Text: out, Busy: true}
 	case s.pending > 0:
-		// Rows move as ratings land, so the header says what is moving them.
-		return tui.State{Text: humanize.Plural(s.pending, "row") + " still being rated", Busy: true}
+		return tui.State{Text: "counting lines on " + humanize.Plural(s.pending, "row"), Busy: true}
 	case s.short:
 		return tui.State{Text: s.budgetWord()}
 	case s.unread > 0:
-		return tui.State{Text: humanize.Plural(s.unread, "row") + " could not be rated" + s.readyWord()}
+		return tui.State{Text: "could not count lines on " + humanize.Plural(s.unread, "row") + s.readyWord()}
 	}
 
 	out := strings.TrimPrefix(s.readyWord(), " · ")
@@ -1075,10 +1025,10 @@ func (s *inboxScreen) badge() tui.Badge {
 	return tui.Badge{Label: strconv.Itoa(rows), Stale: waiting}
 }
 
-// budgetWord says why the order stopped where it did, and when it can be
-// finished, since the reader can do nothing about it until then.
+// budgetWord says why the line counts stopped where they did, and when they can
+// be finished, since the reader can do nothing about it until then.
 func (s *inboxScreen) budgetWord() string {
-	out := "rated what the GitHub allowance covered"
+	out := "counted lines as far as the GitHub allowance covered"
 	if s.budget == nil {
 		return out
 	}
@@ -1169,21 +1119,7 @@ func readFirst(st inbox.Stack) string {
 	return " · read #" + number + " first"
 }
 
-// rated is what an earlier read of this pull request made of it, which is the
-// one number here that is about the change rather than about the queue. The
-// column it is drawn in is labeled once by the header rather than on every
-// row, since a queue is scanned down rather than read across.
-func rated(k inbox.Known) string {
-	if !k.Rated {
-		return ""
-	}
-
-	return strconv.Itoa(k.Cost)
-}
-
-// measured tells a change nobody has read from one that changed no code, since
-// a diff of nothing but a re-indent counts zero on both sides and is still
-// something somebody looked at.
+// measured reports whether a row has counts. A diff that changed no code counts zero too.
 func measured(k inbox.Known) bool { return k.Added > 0 || k.Removed > 0 }
 
 // holding is what a review staged here already carries, which is the queue's

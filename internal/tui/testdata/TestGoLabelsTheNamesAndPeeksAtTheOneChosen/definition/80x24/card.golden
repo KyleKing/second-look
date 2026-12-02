@@ -1,5 +1,5 @@
 
-jj-diff#42                                    2 files · +2 −1   checking…    47%
+jj-diff#42                                                      checking…    47%
 vcs ●───────────────────────────────────────────────────────────────────────┊─  
  
      internal/vcs/diff.go  +2 -1                                                
@@ -21,4 +21,4 @@ vcs ●────────────────────────�
  201       return head                                                          
 
 
- j/k line   ] go to   \\ code   m mark   P publish   ? help   esc queue   q quit
+ ? help

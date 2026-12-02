@@ -1240,7 +1240,7 @@ diff --git a/internal/rate/rate.go b/internal/rate/rate.go
 		t.Errorf("the lockfile is drawn before the code:\n%s", frame)
 	}
 
-	if !strings.Contains(frame, "generated  1 file · 1 hunk  za raw") {
+	if !strings.Contains(frame, "▸ ⇢ generated  1 file · 1 hunk") {
 		t.Errorf("the generated group does not say what it is:\n%s", frame)
 	}
 
@@ -1248,7 +1248,7 @@ diff --git a/internal/rate/rate.go b/internal/rate/rate.go
 		t.Errorf("the lockfile is drawn in full rather than folded:\n%s", frame)
 	}
 
-	if !strings.Contains(frame, "uv.lock  1 hunk  za raw") {
+	if !strings.Contains(frame, "▸ uv.lock  1 hunk") {
 		t.Errorf("nothing says the lockfile can be opened:\n%s", frame)
 	}
 }
@@ -2246,9 +2246,10 @@ func askedALine(t *testing.T, m *tui.Model, path string, asked *[]string) {
 }
 
 // The path answer is a motion, not only prose: it registers as the last
-// motion so n walks the files in the agent's order rather than the diff's —
-// here the agent reads git.go first, which the row order puts second, so
-// only a steer and not a scan can walk it.
+// motion so n and N walk the files in the agent's order rather than the
+// diff's. Here the agent reads git.go first, which the row order puts second,
+// so from diff.go, where the screen opens, only a steer and not a scan walks
+// back to it.
 func TestAskedPathIsWalkedByN(t *testing.T) {
 	t.Parallel()
 
@@ -2280,13 +2281,11 @@ func TestAskedPathIsWalkedByN(t *testing.T) {
 
 	press(t, m, tea.KeyPressMsg{Code: 'q', Text: "q"}) // leave the overlay
 
-	press(t, m, tea.KeyPressMsg{Code: 'n', Text: "n"})
+	press(t, m, tea.KeyPressMsg{Code: 'N', Text: "N"})
 	if got := m.CursorText(); !strings.Contains(got, "internal/vcs/git.go") {
-		t.Fatalf("n did not land on the path's first file: %q", got)
+		t.Fatalf("N did not land on the path's first file: %q", got)
 	}
 
-	// The second path file sits earlier in the diff, where no forward scan
-	// reaches; the walk goes to it anyway.
 	press(t, m, tea.KeyPressMsg{Code: 'n', Text: "n"})
 	if got := m.CursorText(); !strings.Contains(got, "internal/vcs/diff.go") {
 		t.Fatalf("the second n did not follow the path's own order: %q", got)
@@ -2659,14 +2658,13 @@ func TestWritingANewCommentOnTheLineUnderTheCursor(t *testing.T) {
 
 	m, path := fixture(t)
 
-	go2(t, m, 'g', 'g')
+	go2(t, m, ']', 'h')
 	press(t, m, tea.KeyPressMsg{Code: 'i', Text: "i"})
 
 	if got := plain(m.Frame()); !strings.Contains(got, "none of them") {
-		t.Fatalf("i on the review's own prose was taken:\n%s", got)
+		t.Fatalf("i on a hunk's heading was taken:\n%s", got)
 	}
 
-	go2(t, m, ']', 'h')
 	press(t, m, tea.KeyPressMsg{Code: 'j', Text: "j"})
 
 	line := m.CursorText()
@@ -3096,7 +3094,7 @@ func TestZFoldsAFileAHunkANoteAndTheWholeReview(t *testing.T) {
 
 	go2(t, m, 'z', 'a')
 
-	if got := plain(m.Frame()); !strings.Contains(got, "note  4 lines  za read") {
+	if got := plain(m.Frame()); !strings.Contains(got, "▸ note  4 lines") {
 		t.Fatalf("za did not fold the note:\n%s", got)
 	}
 
@@ -3115,7 +3113,6 @@ func TestZFoldsAFileAHunkANoteAndTheWholeReview(t *testing.T) {
 	go2(t, m, 'z', 'R')
 
 	go2(t, m, 'g', 'g')
-	go2(t, m, ']', 'f')
 	go2(t, m, 'z', 'a')
 
 	frame := plain(m.Frame())
@@ -3135,7 +3132,7 @@ func TestZFoldsAFileAHunkANoteAndTheWholeReview(t *testing.T) {
 	go2(t, m, 'z', 'M')
 
 	frame = plain(m.Frame())
-	if !strings.Contains(frame, "internal/vcs/git.go  1 hunk  za raw") {
+	if !strings.Contains(frame, "▸ internal/vcs/git.go  1 hunk") {
 		t.Fatalf("zM did not fold every file:\n%s", frame)
 	}
 
@@ -3148,12 +3145,11 @@ func TestZFoldsAFileAHunkANoteAndTheWholeReview(t *testing.T) {
 	// A fold is a change, so . does it again wherever the cursor now stands.
 	// Folding a run of files costs za once and a dot for each file after it.
 	go2(t, m, 'g', 'g')
-	go2(t, m, ']', 'f')
 	go2(t, m, 'z', 'a')
 	go2(t, m, ']', 'f')
 	press(t, m, tea.KeyPressMsg{Code: '.', Text: "."})
 
-	if frame = plain(m.Frame()); strings.Count(frame, "za raw") != 2 {
+	if frame = plain(m.Frame()); strings.Count(frame, "▸ internal/vcs/") != 2 {
 		t.Errorf(". did not repeat the fold on the next file:\n%s", frame)
 	}
 }
@@ -3183,7 +3179,7 @@ func TestTheCodeViewShowsTheFileThatResults(t *testing.T) {
 
 	// A comment stands as one row until it is asked for, so four on one hunk
 	// do not bury the code they are about.
-	if !strings.Contains(frame, "╶─ ● ready · major · 1 line ─╴") {
+	if !strings.Contains(frame, "╶─ ▸ ● ready · major · 1 line ─╴") {
 		t.Fatalf("the comment is not folded to a marker:\n%s", frame)
 	}
 
@@ -3505,7 +3501,7 @@ func TestEveryHunkIsOneRowToWalk(t *testing.T) {
 		Number: 42, HeadSHA: "a1b2c3d", Event: artifact.EventComment,
 	}, mixedContext)
 
-	var stops []string
+	stops := []string{m.CursorText()}
 
 	for range 4 {
 		go2(t, m, ']', 'h')
@@ -3549,7 +3545,7 @@ func TestTheReviewsOwnProseFollowsTheDiff(t *testing.T) {
 		t.Fatalf("the body is folded:\n%s", frame)
 	}
 
-	if !strings.Contains(frame, "REVIEW NOTE  2 lines  za read") {
+	if !strings.Contains(frame, "▸ REVIEW NOTE  2 lines") {
 		t.Fatalf("the review's note is not folded:\n%s", frame)
 	}
 
@@ -3892,47 +3888,36 @@ func TestFoldingAConversationSaysSo(t *testing.T) {
 	}
 }
 
-// The footer used to swap its middle keys as the cursor moved, so a key that
-// did not apply here read as a key that does not exist. They stay put and are
-// drawn dim instead, and only a frame with no room for them drops them.
-func TestTheFooterDimsTheKeysThatDoNothingHere(t *testing.T) {
+// The footer offers the keys that act on the row under the cursor and help,
+// with nothing dim. Inside a card the foot names the card's keys, so the
+// footer offers help alone there.
+func TestTheFooterOffersTheKeysForTheRowHere(t *testing.T) {
 	t.Parallel()
 
 	m, _ := fixture(t, comment("c1", parsed, artifact.SideRight, 15, "check err"))
 	m.Update(tea.WindowSizeMsg{Width: 120, Height: 40})
 
+	footer := func() string {
+		lines := strings.Split(strings.TrimRight(plain(m.Frame()), "\n "), "\n")
+
+		return lines[len(lines)-1]
+	}
+
 	go2(t, m, ']', 'c')
 
-	if got := m.DimKeys(); !slices.Contains(got, "i") || slices.Contains(got, "m") {
-		t.Errorf("on a comment the dim keys are %v, want i dim and m live", got)
+	if got := footer(); strings.Contains(got, "i comment") || !strings.Contains(got, "? help") {
+		t.Errorf("on a card the footer is %q, want help alone", got)
 	}
 
-	// Every key is still on the line, which is what dimming is for.
-	if frame := plain(m.Frame()); !strings.Contains(frame, "i comment") {
-		t.Errorf("a key that does not apply here left the footer:\n%s", frame)
-	}
-
-	// A line of the diff is where a comment is written, so i is live there and
-	// the keys that act on a staged comment are not.
 	go2(t, m, ']', 'h')
 	pressKey(t, m, 'j')
 
-	if got := m.DimKeys(); !slices.Contains(got, "m") || slices.Contains(got, "i") {
-		t.Errorf("on a line of the diff the dim keys are %v, want m dim and i live", got)
+	if got := footer(); !strings.Contains(got, "i comment") || strings.Contains(got, "e edit") {
+		t.Errorf("on a line of the diff the footer is %q, want i and not e", got)
 	}
 
-	// The legend dims by the same rule, so the two cannot disagree.
-	if m.KeyIsInert("m") != slices.Contains(m.DimKeys(), "m") {
-		t.Error("the legend and the footer disagree about m")
-	}
-
-	// A frame with no room drops them rather than losing the keys that leave
-	// the screen off the end of the line.
-	m.Update(tea.WindowSizeMsg{Width: 80, Height: 40})
-
-	frame := plain(m.Frame())
-	if !strings.Contains(frame, "q quit") || strings.Contains(frame, "m mark") {
-		t.Errorf("the narrow footer kept a dim key and lost quit:\n%s", frame)
+	if got := m.DimKeys(); len(got) != 0 {
+		t.Errorf("the footer dims %v, want nothing dim", got)
 	}
 }
 
@@ -3953,7 +3938,7 @@ func TestTheDashboardKeyOpensTheCheckoutAsOneArgument(t *testing.T) {
 	}
 
 	bare, _ := fixture(t)
-	if !bare.KeyIsInert("bb") || strings.Contains(plain(bare.Frame()), "bb branches") {
+	if !bare.KeyIsInert("bb") {
 		t.Error("without a checkout bb is offered")
 	}
 
@@ -3962,8 +3947,8 @@ func TestTheDashboardKeyOpensTheCheckoutAsOneArgument(t *testing.T) {
 	}, patch, tui.WithRepoDir(t.TempDir()))
 	m.Update(tea.WindowSizeMsg{Width: 140, Height: 30})
 
-	if m.KeyIsInert("bb") || !strings.Contains(plain(m.Frame()), "bb branches") {
-		t.Error("with a checkout bb is not offered in the footer")
+	if m.KeyIsInert("bb") {
+		t.Error("with a checkout bb is not offered")
 	}
 }
 
@@ -4142,8 +4127,9 @@ func TestTheTrackSaysWhatWaitsOffScreen(t *testing.T) {
 	}
 }
 
-// The header gives the pull request's title the room the counts leave, and the
-// counts go before the title is cut under its floor. Every row is the frame's
+// The header gives the pull request's title the room its facts leave, and the
+// facts go before the title is cut under its floor. The size of the change is
+// on the i page rather than here. Every row is the frame's
 // own width, and the body is the two header rows shorter.
 func TestTheHeaderKeepsTheTitleAndDropsCountsFirst(t *testing.T) {
 	t.Parallel()
@@ -4183,8 +4169,8 @@ func TestTheHeaderKeepsTheTitleAndDropsCountsFirst(t *testing.T) {
 				t.Errorf("the title was cut under its floor: %q", head)
 			}
 
-			if got := strings.Contains(head, "octocat · 2 files · +2 −1"); got != tc.facts {
-				t.Errorf("author and size drawn = %v at %d columns, want %v: %q", got, tc.width, tc.facts, head)
+			if got := strings.Contains(head, "octocat"); got != tc.facts || strings.Contains(head, "2 files") {
+				t.Errorf("author drawn = %v at %d columns, want %v and no size: %q", got, tc.width, tc.facts, head)
 			}
 
 			if tc.whole && !strings.Contains(head, title) {

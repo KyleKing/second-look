@@ -182,8 +182,8 @@ func checkTheQueueStateSaysWhatIsStillOut(t *testing.T) {
 			inboxScreen{waiting: 1, age: 3 * time.Hour},
 			"cached 3h ago · 1 search still out", true,
 		},
-		{"rating", inboxScreen{pending: 3}, "3 rows still being rated", true},
-		{"unrated", inboxScreen{unread: 1, ready: 2}, "1 row could not be rated · 2 staged ahead", false},
+		{"measuring", inboxScreen{pending: 3}, "counting lines on 3 rows", true},
+		{"unmeasured", inboxScreen{unread: 1, ready: 2}, "could not count lines on 1 row · 2 staged ahead", false},
 		{"reading reviews", inboxScreen{factsOut: true}, "· reading reviews…", true},
 		{
 			"reading reviews while staging",

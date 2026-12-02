@@ -58,22 +58,19 @@ func TestInbox(t *testing.T) {
 }
 
 // Whatever reviews a queue in turn reads the piped shape, so it has to arrive in
-// the order the screen draws and carry the rating the screen shows. Without
-// both, a driver re-fetches every diff to work out which row is cheap and then
-// works through them by recency anyway. It also carries what the human view
+// the order the screen draws and carry the size the screen shows. Without
+// both, a driver re-fetches every diff to learn how big a row is and works
+// through them by recency. It also carries what the human view
 // trims: the lane each row belongs to on its own, and where it sits in a stack.
-func TestInboxJSONCarriesTheRatingAndTheTriageOrder(t *testing.T) {
+func TestInboxJSONCarriesTheSizeAndTheTriageOrder(t *testing.T) {
 	t.Parallel()
 
 	dir := t.TempDir()
 	s := ghcassette.Replay(t, inboxCassettePath(t))
 
-	// The review staged and rated here already is underway, which is what puts
+	// The review staged and measured here already is underway, which is what puts
 	// its pull request in the in progress lane ahead of the new asks.
-	const (
-		sha  = "aa11bb22cc33dd44ee55ff6677889900aabbccdd"
-		cost = 37
-	)
+	const sha = "aa11bb22cc33dd44ee55ff6677889900aabbccdd"
 
 	root := storeFor(t, testHome(t, dir), "kyleking", "gh-sweep")
 	staged := fmt.Sprintf("version = 1\nhost = 'github.com'\nowner = 'kyleking'\n"+
@@ -83,8 +80,8 @@ func TestInboxJSONCarriesTheRatingAndTheTriageOrder(t *testing.T) {
 
 	write(t, artifact.Path(root, 102), []byte(staged))
 
-	if err := artifact.SaveScore(root, sha, artifact.Cost{Total: cost, Added: 12, Removed: 3}); err != nil {
-		t.Fatalf("seeding the rating: %v", err)
+	if err := artifact.SaveSize(root, sha, artifact.Size{Added: 12, Removed: 3}); err != nil {
+		t.Fatalf("seeding the size: %v", err)
 	}
 
 	res := runCLI(t, s, dir, "inbox", "--json")
@@ -99,9 +96,8 @@ func TestInboxJSONCarriesTheRatingAndTheTriageOrder(t *testing.T) {
 			Number     int    `json:"number"`
 			Reviewed   bool   `json:"reviewed"`
 			Who        string `json:"who"`
-			Cost       int    `json:"cost"`
-			Rated      bool   `json:"rated"`
 			Added      int    `json:"added"`
+			Removed    int    `json:"removed"`
 			Ready      int    `json:"ready"`
 		} `json:"items"`
 	}
@@ -134,8 +130,8 @@ func TestInboxJSONCarriesTheRatingAndTheTriageOrder(t *testing.T) {
 		t.Errorf("the row says %q is waiting on it, want the one human asked", first.Who)
 	}
 
-	if !first.Reviewed || !first.Rated || first.Cost != cost || first.Added != 12 {
-		t.Errorf("the row carries %+v, want the rating read off disk", first)
+	if !first.Reviewed || first.Added != 12 || first.Removed != 3 {
+		t.Errorf("the row carries %+v, want the size read off disk", first)
 	}
 
 	// What the review already holds is what says how far the last sitting got,
@@ -185,7 +181,7 @@ func requireStackDrawnBottomFirst(t *testing.T, stdout string) {
 
 // Coming back from a review re-reads only the pull request it was opened on:
 // a review that posted took its file with it, so the row stops counting as
-// started on the spot rather than after the next search, and the rating the
+// started on the spot rather than after the next search, and the size the
 // sitting already paid for survives the re-read. Not parallel: the store the
 // screen reads is under HOME.
 func TestInboxResumeRereadsTheOpenedRow(t *testing.T) {
@@ -203,17 +199,17 @@ func TestInboxResumeRereadsTheOpenedRow(t *testing.T) {
 		key:   {Reviewed: true, Draft: 2},
 		other: {Reviewed: true, Draft: 1},
 	}
-	ratings := artifact.Ratings{
-		key: {Rated: true, Cost: 4, Added: 10, Removed: 2},
+	sizes := artifact.Sizes{
+		key: {Size: artifact.Size{Added: 10, Removed: 2}},
 	}
 
-	got, fetching := main.ResumedInbox(items, known, ratings, key)
+	got, fetching := main.ResumedInbox(items, known, sizes, key)
 
 	if got[key].Reviewed || got[key].Holds() {
 		t.Errorf("a review that posted still reads as staged: %+v", got[key])
 	}
-	if !got[key].Rated || got[key].Cost != 4 || got[key].Added != 10 || got[key].Removed != 2 {
-		t.Errorf("the sitting's rating did not survive the re-read: %+v", got[key])
+	if got[key].Added != 10 || got[key].Removed != 2 {
+		t.Errorf("the sitting's size did not survive the re-read: %+v", got[key])
 	}
 	if got[other].Draft != 1 {
 		t.Errorf("a row nobody opened was re-read: %+v", got[other])
@@ -229,7 +225,7 @@ func TestInboxResumeRereadsTheOpenedRow(t *testing.T) {
 		"[[comment]]\nid = 'c1'\npath = 'a.go'\nline = 3\nside = 'RIGHT'\n"+
 		"status = 'ready'\nbody = 'name it'\n"))
 
-	got, _ = main.ResumedInbox(items, known, ratings, key)
+	got, _ = main.ResumedInbox(items, known, sizes, key)
 
 	if !got[key].Reviewed || got[key].Ready != 1 {
 		t.Errorf("the staged review's comments did not come back: %+v", got[key])
@@ -333,7 +329,7 @@ func inboxCassettePath(t *testing.T) string {
 }
 
 // onScreen is the inbox recording plus the one call the screen makes and the
-// listing does not: before rating anything the queue reads what is left of the
+// listing does not: before measuring anything the queue reads what is left of the
 // hourly allowance, and that read is free.
 func onScreen(t *testing.T) *ghcassette.Cassette {
 	t.Helper()
@@ -1082,7 +1078,7 @@ func TestTheQueueRecedesRowsThatAskNothingOfTheReader(t *testing.T) {
 			t.Parallel()
 
 			p := inbox.PullRequest{Repository: "o/r", Number: 2, Title: "fix: a thing"}
-			known := map[string]inbox.Known{artifact.RatingKey("o/r", 2): tc.known}
+			known := map[string]inbox.Known{artifact.PRKey("o/r", 2): tc.known}
 			rows := main.QueueRows([]inbox.PullRequest{p}, tc.lane, known)
 			said := main.WordsOf(rows[0].Cells["status"].Spans)
 

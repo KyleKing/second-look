@@ -136,13 +136,9 @@ func about(p *inbox.PullRequest, k inbox.Known, now time.Time, opened bool) *tui
 			tui.Fact{Text: strings.TrimPrefix(readFirst(k.Stack), " · ")})
 	}
 
-	a.Facts = append(a.Facts, tui.Fact{Text: strings.TrimSpace(holding(k))})
-
-	if k.Rated {
-		a.Facts = append(a.Facts, tui.Fact{Text: "cost " + rated(k)})
-	}
-
-	a.Facts = append(a.Facts, tui.Fact{Text: labels.Tags(p.Labels)})
+	a.Facts = append(a.Facts,
+		tui.Fact{Text: strings.TrimSpace(holding(k))},
+		tui.Fact{Text: labels.Tags(p.Labels)})
 
 	if measured(k) {
 		a.Facts = append(a.Facts, tui.Fact{

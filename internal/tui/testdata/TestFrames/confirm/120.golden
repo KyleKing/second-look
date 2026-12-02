@@ -1,5 +1,5 @@
 
-  jj-diff#42                                           2 files · +2 −1   1 ready · ◐ 1 draft · 1 skipped   comment 1/3
+  jj-diff#42                                                                                               comment 1/3
   vcs ───────────────────────────●────────────────────────────────────────────────────────────────────────────────┊─  
                                                                                                                      ┃
        internal/vcs/diff.go  +2 -1                                                                                   ┃
@@ -21,4 +21,4 @@
     17       last := 4                                                                                               │
        internal/vcs/git.go                                                                                           │
          func Head() string { ───────────────────────────────────────────────────────────────────────────────────────│
-   P  1 comment still draft · esc, then r marks it ready to post, x skips it  ] go to   P publish   ? help   q quit
+   P  1 comment still draft · esc, then r marks it ready to post, x skips it  ? help

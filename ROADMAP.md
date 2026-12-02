@@ -9,8 +9,7 @@ The goal is to review twenty-five pull requests in one sitting without opening a
 1. Use the agent pane and the verdict loop on real queues. Both agent adapters (`devin acp` and the Claude shim) have run full turns, and what is left is a week of daily use to find what the loop gets wrong
 2. Move to the next repository without leaving the queue. Focus holds one repository, and ending one and starting the next takes three keys (clear, move, focus), so the motion needs a key of its own
 3. Extract the definitions-and-usages index. `gd`, `gr`, and `gc` ask a language server today, and if real reviews show the shape is right, the index moves to a shared `codeintel` package in aragonite. Comment completion could then offer every symbol in the repository instead of only those in the diff
-4. Add blast radius to the rating as a third input. Import graphs overcount and dynamic imports undercount, and the scan needs a checkout, so it would be cached by base SHA and skipped where there is no checkout
-5. Put images in inline review comments once `gh` allows it. `gh --attach` covers pull request comments only, and the upload endpoint behind it is undocumented. Rendering an image in the terminal is a separate task with no blocker
+4. Put images in inline review comments once `gh` allows it. `gh --attach` covers pull request comments only, and the upload endpoint behind it is undocumented. Rendering an image in the terminal is a separate task with no blocker
 
 ## Not scheduled
 
@@ -29,12 +28,9 @@ I would rather make each of these decisions from `second-look journal` after a w
 - Which of the `A` questions earn a key. `p` (reading path), `c` (a hunk decided), and `d` (the diff against what it claims) share one chord on purpose, and the delete candidates are a card that never shortens a hunk's reading and a drift check that only ever agrees
 - Whether the head check that gates the first frame is felt. A staged review draws only after GitHub confirms the head, and being offline costs one round trip
 - Whether `$EDITOR` on the whole file (`gf`) beats growing context with `+` and `-`
-- The rating's weights. `internal/rate` pins the order of cases and leaves the numbers free, so a week of queues should show whether the gap between 38 and 51 means anything
-- Whether `inbox --json` should rate a queue of under twenty rows. It answers `rated: false` there today to avoid a read per row
 - Whether the session features earn building: a cutoff line, hand-placed rows, a notification at a boundary, a recently opened list, and a checkout indicator. Each encodes a decision the shell alone does not settle, and `demo/scene.sh` opens each one on seed data
 - Whether a review with no comments needs its own state, so that "an agent looked and found nothing" reads differently from "nobody opened it"
 - Whether the participating-only notification filter is the right cut
 - Whether the rich renderer's changed-line band is too light on a truecolor terminal
 - Whether a release should mark a version or a day's work, because the Bump Version workflow cuts one per push to main
-- Whether the rating moves to aragonite, which it would if a second tool wants it
 - Which of the two agent-guidance homes points at the other. Queue guidance lives in both `second-look skill` and the private `change-review` skill

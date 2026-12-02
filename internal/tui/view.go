@@ -77,7 +77,7 @@ func (m *Model) render() string {
 	body = m.welcome.Over(m.styles.skin, body, m.width, len(body))
 
 	files := m.stats()
-	out := append([]string{m.title(files), m.modes(files)}, body...)
+	out := append([]string{m.title(), m.modes(files)}, body...)
 	if m.pane != nil {
 		out = append(out, m.paneLines()...)
 	} else if m.agentOpen && m.agent != nil {
@@ -305,9 +305,20 @@ func (m *Model) counts() tally {
 // cursorPath is the file the cursor stands in, taken from the nearest row above
 // that belongs to one so a blank between two hunks does not read as no file.
 func (m *Model) cursorPath() string {
-	for i := min(m.cursor, len(m.screen.rows)-1); i >= 0; i-- {
-		if p := m.screen.rows[i].path; p != "" {
-			return p
+	at := min(m.cursor, len(m.screen.rows)-1)
+
+	// A chapter's heading is named for the chapter, so it stands in the first file under it.
+	if at >= 0 && m.screen.rows[at].kind == rowGroup {
+		for i := at + 1; i < len(m.screen.rows); i++ {
+			if r := m.screen.rows[i]; r.path != "" && r.kind != rowGroup {
+				return r.path
+			}
+		}
+	}
+
+	for i := at; i >= 0; i-- {
+		if r := m.screen.rows[i]; r.path != "" && r.kind != rowGroup {
+			return r.path
 		}
 	}
 
@@ -419,84 +430,57 @@ func (m *Model) prompt() string {
 	return cut(head+m.search.input.View()+tail, m.width)
 }
 
-// hints are the footer's keys. A key with nothing to act on under the cursor is
-// dimmed rather than dropped, so the footer says what the screen offers as well
-// as what it offers here, and a narrow frame sheds the dim ones first.
+// hints are the footer's keys: the few that act on the row under the cursor,
+// then help. A key with nothing to act on here is left out rather than dimmed,
+// and inside a card the foot already names its keys, so the footer offers help alone.
 func (m *Model) hints() []keyhint.Hint {
 	if m.outline.open {
 		return m.outlineHints()
 	}
 
-	view := keyhint.Hint{Key: lookKey + lookKey, What: m.view.next().String(), Priority: shedFirst}
-	if m.view.next() == viewDiff {
-		view.What = "the diff"
-	}
-
-	out := []keyhint.Hint{
-		{Key: walkKeys, What: "line", Priority: shedFirst},
-		{Key: "]", What: "go to", Priority: shedLater},
-		view,
-		{Key: "m", What: "mark", Priority: shedLater},
-		{Key: keyOf(m.keys.Edit), What: m.writeWord(), Priority: shedLater},
-		{Key: keyOf(m.keys.Write), What: m.insertWord(), Priority: shedLater},
-		{Key: "P", What: publishWord, Priority: shedLast},
-		{Key: "?", What: "help", Priority: shedLast},
-		{Key: escKey, What: "queue", Priority: shedFirst},
-		{Key: "q", What: quitWord, Priority: shedLast},
-	}
-
-	// On a thread e only says that replying moved to i this release, so the
-	// footer offers i alone there.
-	if m.currentThread() >= 0 {
-		out = slices.DeleteFunc(out, func(h keyhint.Hint) bool { return h.Key == keyOf(m.keys.Edit) })
-	}
-
-	if m.repoDir != "" {
-		at := slices.IndexFunc(out, func(h keyhint.Hint) bool { return h.Key == "P" })
-		out = slices.Insert(out, at, keyhint.Hint{Key: "bb", What: "branches", Priority: shedFirst})
-	}
-
-	if m.agentStart != nil {
-		at := slices.IndexFunc(out, func(h keyhint.Hint) bool { return h.Key == "P" })
-		out = slices.Insert(out, at, keyhint.Hint{Key: "T", What: m.dispatchWord(), Priority: shedLater})
-	}
+	out := m.rowHints()
 
 	if m.view == viewFile {
-		out = slices.DeleteFunc(out, func(h keyhint.Hint) bool { return h.Key == escKey })
 		out = append([]keyhint.Hint{{Key: escKey, What: backWord, Priority: shedLast}}, out...)
 	}
 
-	for i := range out {
-		if a := m.gate(out[i].Key); !a.OK {
-			out[i].Off, out[i].Why = true, a.Why
-		}
-	}
+	out = slices.DeleteFunc(out, func(h keyhint.Hint) bool { return !m.gate(h.Key).OK })
+	out = append(out, keyhint.Hint{Key: "?", What: "help", Priority: shedLast})
 
 	return m.use.brighten(ctxReview, out)
 }
 
-// writeWord is what e does where the cursor is: rewrite a staged comment, or
-// write the review's own prose. On a thread it still replies this release,
-// though i is the key that does.
-func (m *Model) writeWord() string {
+// rowHints are the keys that act on the row under the cursor.
+func (m *Model) rowHints() []keyhint.Hint {
+	if m.cursor < 0 || m.cursor >= len(m.screen.rows) {
+		return nil
+	}
+
+	r := m.screen.rows[m.cursor]
+	fold := keyOf(m.keys.Zed) + "a"
+	hint := func(k, what string) keyhint.Hint { return keyhint.Hint{Key: k, What: what, Priority: shedLater} }
+
 	switch {
-	case m.currentThread() >= 0:
-		return replyWord
-	case m.current() >= 0:
-		return editWord
+	case r.toggle == toggleShut:
+		return []keyhint.Hint{hint(fold, openVerb)}
+	case r.role != 0:
+		return nil
+	case r.kind == rowThread:
+		return []keyhint.Hint{hint(keyOf(m.keys.Write), replyWord), hint(fold, foldVerb)}
+	case r.comment >= 0 && (r.kind == rowComment || r.kind == rowNote || r.kind == rowTurn):
+		return []keyhint.Hint{
+			hint(keyOf(m.keys.Edit), editWord), hint(keyOf(m.keys.State), "state"), hint(fold, foldVerb),
+		}
+	case r.kind == rowCode:
+		return []keyhint.Hint{
+			hint(keyOf(m.keys.Write), commentWord), hint(spaceKey, readTick),
+			hint("v", "range"), hint(keyOf(m.keys.Hover), "what is this"),
+		}
+	case r.kind == rowFile || r.kind == rowHunk:
+		return []keyhint.Hint{hint(spaceKey, readTick), hint(fold, foldVerb)}
 	}
 
-	return "write"
-}
-
-// insertWord is what i does where the cursor is: reply on a thread, and
-// otherwise comment on the line.
-func (m *Model) insertWord() string {
-	if m.currentThread() >= 0 {
-		return replyWord
-	}
-
-	return commentWord
+	return []keyhint.Hint{hint("]", "go to")}
 }
 
 // canWrite reports whether e has anything to write here, which is everything
@@ -726,6 +710,10 @@ func (m *Model) rowBodies(r row, width int) []string {
 
 	if r.role != 0 {
 		return []string{m.cardLine(r, width)}
+	}
+
+	if r.toggle != 0 && len(r.spans) == 0 {
+		r = spanned(r, chunk{text: r.text})
 	}
 
 	text, style := m.rowContent(r)

@@ -179,7 +179,7 @@ func (m *Model) standsOn(p linePlace) bool {
 
 func (m *Model) landAtTop(p linePlace) {
 	if p.top {
-		m.cursor = 0
+		m.cursor = m.firstStop()
 		m.reveal()
 	}
 }

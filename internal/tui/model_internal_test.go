@@ -309,22 +309,13 @@ func checkCallSitesAreDrawnForASingleCall(t *testing.T) {
 	}
 }
 
-// T says what it would do: open an agent where one is configured, hand back
-// whatever is marked todo, and draft otherwise. Handing back with nowhere to
-// write the set is a failure the reader is told about.
-func checkTNamesWhatItWouldDo(t *testing.T) {
+// T with only todos and nowhere to write the set out fails, and says so.
+func checkTHandingBackWithNowhereToWriteFails(t *testing.T) {
 	t.Helper()
 
 	m := model(t, onePatch, nil)
-	if got := m.dispatchWord(); got != draftWord {
-		t.Errorf("with nothing todo T offers %q", got)
-	}
-
 	m.review.Comments = []artifact.Comment{
 		{ID: "c1", Path: "pkg/read.go", Line: 2, Body: "x", Status: artifact.StatusTodo},
-	}
-	if got := m.dispatchWord(); got != "hand back" {
-		t.Errorf("with one todo T offers %q", got)
 	}
 
 	if cmd := m.dispatch(); cmd != nil {
@@ -332,11 +323,6 @@ func checkTNamesWhatItWouldDo(t *testing.T) {
 	}
 
 	said(t, m, errNoStore.Error(), true)
-
-	m.agentStart = func(context.Context, string) (*acp.Session, error) { return nil, errDown }
-	if got := m.dispatchWord(); got != "agent" {
-		t.Errorf("with an agent configured T offers %q", got)
-	}
 }
 
 // editing opens an editor over row 0's comment, as e would.
@@ -469,7 +455,7 @@ func checkTheHeaderSaysWhereTheTreeIs(t *testing.T) {
 		m.tree = tree
 
 		found := ""
-		for _, f := range m.facts(nil) {
+		for _, f := range m.facts() {
 			if strings.Contains(f.text, "off head") || strings.Contains(f.text, "no clone") {
 				found = xansi.Strip(f.text)
 			}
@@ -649,7 +635,7 @@ func checkOverlaysScrollByTheirOwnMeasure(t *testing.T) {
 		Body: strings.Repeat("a paragraph of the description\n\n", 3*m.viewHeight()),
 	}
 
-	if got := xansi.Strip(m.aboutText(m.width)[2]); got != "   alice · +3 -1 · bug" {
+	if got := xansi.Strip(m.aboutText(m.width)[2]); got != "   alice · 1 file · +3 -1 · bug" {
 		t.Errorf("the about page's facts read %q", got)
 	}
 
@@ -976,12 +962,12 @@ func checkAShapeMemberIsExactByItsOwnFile(t *testing.T) {
 	}
 }
 
-// A hint is drawn where it fits exactly and dropped whole where it does not.
+// A hint is drawn on the cursor's row where it fits exactly, and dropped whole where it does not or off that row.
 func checkAHintIsDrawnWholeOrNotAtAll(t *testing.T) {
 	t.Helper()
 
 	m := model(t, onePatch, nil)
-	r := row{spans: []chunk{hintSpan("z", "fold")}}
+	r := row{spans: []chunk{hintSpan("z", "fold")}, current: true}
 	fits := textWidth("lead ") + textWidth(hintSpan("z", "fold").plain())
 
 	if got := xansi.Strip(m.spanLine(r, "lead ", m.styles.body, fits, false)); got != "lead z fold" {
@@ -990,6 +976,11 @@ func checkAHintIsDrawnWholeOrNotAtAll(t *testing.T) {
 
 	if got := xansi.Strip(m.spanLine(r, "lead ", m.styles.body, fits-1, false)); got != "lead " {
 		t.Errorf("a hint a cell short drew %q", got)
+	}
+
+	r.current = false
+	if got := xansi.Strip(m.spanLine(r, "lead ", m.styles.body, fits, false)); got != "lead " {
+		t.Errorf("a hint off the cursor's row drew %q", got)
 	}
 }
 
@@ -1006,9 +997,8 @@ func dirsPatch(n int) string {
 	return b.String()
 }
 
-// The tour's strip lights the group under the cursor and only that one, the
-// rail is drawn from the tour's own width, and the next group is named with
-// its stop's question.
+// The tour's strip lights the group under the cursor and only that one, and
+// the rail is drawn from the tour's own width.
 func checkTheTourFollowsTheCursor(t *testing.T) {
 	t.Helper()
 
@@ -1017,8 +1007,9 @@ func checkTheTourFollowsTheCursor(t *testing.T) {
 		t.Fatalf("five chapters are not toured: touring %v at %d", m.touring(), m.tourAt())
 	}
 
+	m.cursor = 0
 	lit, _, _ := strings.Cut(m.styles.selected.Bold(true).Render("x"), "x")
-	if got := strings.Count(m.tourStrip(80), lit+"─"); got != 1 {
+	if got := strings.Count(m.tourStrip(80, true), lit+"─"); got != 1 {
 		t.Errorf("%d groups are lit on the strip, want the one under the cursor", got)
 	}
 
@@ -1030,17 +1021,6 @@ func checkTheTourFollowsTheCursor(t *testing.T) {
 	m.width = tourWidth - 1
 	if m.tourWide() {
 		t.Error("the rail is drawn a column short of the tour's width")
-	}
-
-	if got := m.nextGroup(); got != "ch01" {
-		t.Errorf("the next group is %q", got)
-	}
-
-	m.plan.Stops = []plan.Stop{{What: "first question"}, {What: "second question"}}
-	m.screen.groups[1].stop = 2
-
-	if got := m.nextGroup(); got != "ch01 · second question" {
-		t.Errorf("the next stop is %q", got)
 	}
 }
 
@@ -1199,7 +1179,7 @@ func TestModelRules(t *testing.T) {
 		"ACardsInnerRowsReadInTheirOwnFace":             checkACardsInnerRowsReadInTheirOwnFace,
 		"AFootDescribesTheRowUnderTheCursor":            checkAFootDescribesTheRowUnderTheCursor,
 		"CallSitesAreDrawnForASingleCall":               checkCallSitesAreDrawnForASingleCall,
-		"TNamesWhatItWouldDo":                           checkTNamesWhatItWouldDo,
+		"THandingBackWithNowhereToWriteFails":           checkTHandingBackWithNowhereToWriteFails,
 		"TheEditorsOwnKeys":                             checkTheEditorsOwnKeys,
 		"FoldLevelsHideWhatTheyName":                    checkFoldLevelsHideWhatTheyName,
 		"TheHeaderSaysWhereTheTreeIs":                   checkTheHeaderSaysWhereTheTreeIs,

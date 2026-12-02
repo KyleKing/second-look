@@ -110,8 +110,8 @@ func TestPruningTakesTheQueuesOwnGuessesAndNothingElse(t *testing.T) {
 	s := &inboxScreen{
 		ready: 2,
 		fetched: map[string]bool{
-			artifact.RatingKey("acme/a", 1): true,
-			artifact.RatingKey("acme/a", 2): true,
+			artifact.PRKey("acme/a", 1): true,
+			artifact.PRKey("acme/a", 2): true,
 		},
 		buckets: []inbox.Bucket{queued("acme/a", 3)},
 	}

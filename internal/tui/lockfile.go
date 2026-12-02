@@ -21,7 +21,7 @@ func shutHead(head row, words []string, r *artifact.Review, ts []threads.Thread,
 	}
 
 	head = spanned(head, headed(chunk{text: head.path}, words, append(hints, rawHint)...)...)
-	head.folded = true
+	head.folded, head.toggle = true, toggleShut
 
 	return head
 }

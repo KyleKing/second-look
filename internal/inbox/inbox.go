@@ -62,7 +62,7 @@ type PullRequest struct {
 	Updated    time.Time `json:"updated"`
 	URL        string    `json:"url"`
 	// Known is what this laptop already holds for the row, filled by Attach.
-	// The screen keeps its own copy in a map, because a rating lands after the
+	// The screen keeps its own copy in a map, because a size lands after the
 	// row it belongs to has been drawn.
 	Known
 }
