@@ -77,7 +77,8 @@ func (g planGroup) headRow(lay layout) row {
 		verb, toggle = openVerb, toggleShut
 	}
 
-	head := spanned(row{kind: rowGroup, path: g.name, comment: -1}, headed(chunk{text: name}, g.words(), hintSpan(foldKeys, verb))...)
+	head := spanned(row{kind: rowGroup, path: g.name, comment: -1},
+		headed(chunk{text: name}, g.words(), hintSpan(foldKeys, verb))...)
 	head.folded, head.toggle = shut, toggle
 
 	return head

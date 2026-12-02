@@ -164,14 +164,17 @@ func (m *Model) spanLine(r row, lead string, base lipgloss.Style, width int, dim
 	}
 
 	switch {
-	case band && width > used:
+	case band:
 		b.WriteString(base.Render(strings.Repeat(" ", max(0, width-used))))
-	case r.kind == rowFile, r.kind == rowHunk && r.hunk > 0:
+	case ruled(r):
 		b.WriteString(m.rule(used, width))
 	}
 
 	return b.String()
 }
+
+// ruled reports whether a row's text runs on into a rule to the frame's edge.
+func ruled(r row) bool { return r.kind == rowFile || r.kind == rowHunk && r.hunk > 0 }
 
 // foldKeys is the za that opens or closes a folded row.
 const foldKeys = "za"

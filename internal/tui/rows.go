@@ -212,7 +212,7 @@ func build(r *artifact.Review, d *diff.Diff, ts []threads.Thread, lay layout) sc
 		}
 
 		if g.stop == 0 && lay.fold.chapters[g.name] {
-			s.claimGroup(g, ctx)
+			claimGroup(g, ctx)
 
 			continue
 		}
@@ -1073,7 +1073,7 @@ func live(r *artifact.Review, on []int) ([]int, []int) {
 
 // claimGroup marks the comments on a closed chapter's lines as placed, so
 // they stay under the chapter rather than falling to the end of the review.
-func (s screen) claimGroup(g planGroup, c fileCtx) {
+func claimGroup(g planGroup, c fileCtx) {
 	for _, at := range g.parts {
 		f := &c.d.Files[at.file]
 		for _, l := range f.Lines {

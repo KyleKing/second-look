@@ -176,14 +176,14 @@ func (m *Model) topEdge(r row, edge lipgloss.Style, width int) string {
 	}
 
 	edge = m.on(edge)
-	out := edge.Render("╭─") + m.filler(1) + m.spanText(r, m.cardTitle(r), textWidth(title), m.on) +
-		m.answerWord(r, state) + m.filler(1) + edge.Render(strings.Repeat("─", rule))
+	out := edge.Render("╭─") + m.filler() + m.spanText(r, m.cardTitle(r), textWidth(title), m.on) +
+		m.answerWord(r, state) + m.filler() + edge.Render(strings.Repeat("─", rule))
 
 	if aside != "" {
-		out += m.filler(1) + m.on(m.styles.hunk).Render(aside)
+		out += m.filler() + m.on(m.styles.hunk).Render(aside)
 	}
 
-	return out + m.filler(1) + edge.Render("─╮")
+	return out + m.filler() + edge.Render("─╮")
 }
 
 func (m *Model) answerWord(r row, state string) string {
@@ -259,7 +259,7 @@ func (m *Model) footEdge(r row, edge lipgloss.Style, width int) string {
 		return edge.Render("╰" + strings.Repeat("─", max(0, width-capCells)) + "╯")
 	}
 
-	return edge.Render("╰─") + m.filler(1) + line + m.filler(1) +
+	return edge.Render("╰─") + m.filler() + line + m.filler() +
 		edge.Render(strings.Repeat("─", max(0, room-textWidth(line)))+"─╯")
 }
 
@@ -324,6 +324,5 @@ func cardOf(r row) (blockKey, bool) {
 
 func (m *Model) on(s lipgloss.Style) lipgloss.Style { return s.Background(m.styles.fill) }
 
-func (m *Model) filler(n int) string {
-	return m.on(lipgloss.NewStyle()).Render(strings.Repeat(" ", max(0, n)))
-}
+// filler is one cell of a card's background.
+func (m *Model) filler() string { return m.on(lipgloss.NewStyle()).Render(" ") }

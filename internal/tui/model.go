@@ -2031,10 +2031,6 @@ func (m *Model) openFile(path string, open bool) {
 	m.folded.files[path] = open == m.fileLayout().shutByDefault(path)
 }
 
-func (m *Model) patternOf(g planGroup) *plan.Pattern {
-	return layout{plan: m.plan.Chapters}.patternOf(g)
-}
-
 // foldInside folds a block of a thread or a shape's file, and reports whether
 // there was one to fold.
 func (m *Model) foldInside(r row, open bool) bool {
@@ -2193,8 +2189,8 @@ func (m *Model) foldAll(open bool) {
 			m.folded.threads[i] = true
 		}
 
-		for _, r := range m.screen.rows {
-			if r.kind == rowGroup {
+		for i := range m.screen.rows {
+			if r := &m.screen.rows[i]; r.kind == rowGroup {
 				m.folded.chapters[r.path] = true
 			}
 		}

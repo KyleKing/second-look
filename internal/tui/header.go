@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	"charm.land/lipgloss/v2"
-
 	"github.com/kyleking/aragonite/tui/glyph"
 
 	"github.com/kyleking/second-look/internal/acp"

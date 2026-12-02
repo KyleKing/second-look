@@ -519,7 +519,8 @@ func (m *Model) chapterDetail(size sizes, at, w, jw int) []string {
 		}
 	}
 
-	out = append(out, " "+m.section(fmt.Sprintf("Chapter %d of %d · %s read", at+1, len(m.plan.Chapters), m.chapterTail(c)), "", room))
+	heading := fmt.Sprintf("Chapter %d of %d · %s read", at+1, len(m.plan.Chapters), m.chapterTail(c))
+	out = append(out, " "+m.section(heading, "", room))
 	add(c.Source.Glyph()+" "+c.Name, m.styles.file.Render)
 
 	if c.Why != "" {
