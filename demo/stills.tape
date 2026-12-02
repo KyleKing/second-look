@@ -39,11 +39,12 @@ Hide
 Type "q"
 Sleep 500ms
 Type "clear; ./second-look local $(test -d .jj && echo -r 8cc3241 || echo --range 8cc3241~..8cc3241)" Enter
-Sleep 10s
-Type "jjjjjjj"
+# The chapters reorder while gopls loads, so the cursor moves only once it has.
+Sleep 40s
+Type "jjjjjjjj"
 Sleep 500ms
 Type "gc"
-Sleep 8s
+Sleep 12s
 Show
 Sleep 500ms
 Screenshot docs/images/calls.png
