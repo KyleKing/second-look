@@ -325,13 +325,13 @@ NAMING A PULL REQUEST
       review has since posted.
 
       Each bucket is ordered for triage rather than by recency. Drafts sink to
-      the bottom. Above them come reviews holding comments you staged here, then a
+      the bottom. Above them come reviews you have commented in or read here, then a
       priority label, then a request where you are the only person asked, then
       one in the area of the pull request you opened last, and then the oldest.
       The line counts order nothing.
 
       The pipe and --json answer in that same order, and each row there carries
-      reviewed, added, and removed: what this laptop already knows about it. So
+      reviewed, started, added, and removed: what this laptop already knows about it. So
       whatever works through a queue takes the ones already started first, and
       a row with no counts is one nobody has measured.
 

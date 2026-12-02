@@ -12,7 +12,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/kyleking/aragonite/diff"
 	"github.com/kyleking/aragonite/ghcassette"
+	"github.com/kyleking/aragonite/seen"
 
 	main "github.com/kyleking/second-look/cmd/second-look"
 	"github.com/kyleking/second-look/internal/artifact"
@@ -84,6 +86,10 @@ func TestInboxJSONCarriesTheSizeAndTheTriageOrder(t *testing.T) {
 		t.Fatalf("seeding the size: %v", err)
 	}
 
+	// Two reviews with nothing staged: one read partway, one only fetched ahead.
+	stageEmpty(t, testHome(t, dir), 104, true)
+	stageEmpty(t, testHome(t, dir), 105, false)
+
 	res := runCLI(t, s, dir, "inbox", "--json")
 	if res.code != 0 {
 		t.Fatalf("inbox --json failed: %s%s", res.stdout, res.stderr)
@@ -107,6 +113,7 @@ func TestInboxJSONCarriesTheSizeAndTheTriageOrder(t *testing.T) {
 	}
 
 	requireStackDrawnBottomFirst(t, res.stdout)
+	requireStartedByReading(t, res.stdout)
 
 	var lane int
 
@@ -138,6 +145,63 @@ func TestInboxJSONCarriesTheSizeAndTheTriageOrder(t *testing.T) {
 	// and the screen draws it beside the row.
 	if first.Ready != 1 {
 		t.Errorf("the row carries %d ready comment(s), want the one staged here", first.Ready)
+	}
+}
+
+// stageEmpty stages a review of kyleking/aragonite holding no comments, with
+// its one hunk marked read where read says so.
+func stageEmpty(t *testing.T, home string, number int, read bool) {
+	t.Helper()
+
+	patch := []byte("diff --git a/a.go b/a.go\n--- a/a.go\n+++ b/a.go\n@@ -1 +1 @@\n-a\n+b\n")
+
+	sha := fmt.Sprintf("%040d", number)
+	root := storeFor(t, home, "kyleking", "aragonite")
+	write(t, artifact.Path(root, number), []byte(fmt.Sprintf("version = 1\nhost = 'github.com'\n"+
+		"owner = 'kyleking'\nrepo = 'aragonite'\nnumber = %d\nhead_sha = '%s'\n", number, sha)))
+
+	if err := artifact.SaveDiff(root, sha, patch); err != nil {
+		t.Fatalf("seeding the diff: %v", err)
+	}
+
+	if !read {
+		return
+	}
+
+	set, live := seen.New(), seen.Hunks(diff.Parse(patch))
+	set.Mark(true, live[0].ID)
+
+	if err := seen.Save(artifact.SeenPath(root, number), set, live); err != nil {
+		t.Fatalf("seeding the read mark: %v", err)
+	}
+}
+
+// requireStartedByReading holds a review with a hunk read to counting as
+// started, and one only fetched ahead to not.
+func requireStartedByReading(t *testing.T, stdout string) {
+	t.Helper()
+
+	var buckets []struct {
+		Items []struct {
+			Number  int  `json:"number"`
+			Started bool `json:"started"`
+		} `json:"items"`
+	}
+
+	if err := json.Unmarshal([]byte(stdout), &buckets); err != nil {
+		t.Fatalf("reading the queue: %v", err)
+	}
+
+	got := map[int]bool{}
+
+	for _, b := range buckets {
+		for _, it := range b.Items {
+			got[it.Number] = it.Started
+		}
+	}
+
+	if !got[102] || !got[104] || got[105] {
+		t.Errorf("started is %v, want the commented and the read review only", got)
 	}
 }
 

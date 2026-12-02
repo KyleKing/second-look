@@ -13,7 +13,9 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/kyleking/aragonite/diff"
 	"github.com/kyleking/aragonite/forge/github"
+	"github.com/kyleking/aragonite/seen"
 	"github.com/kyleking/aragonite/vcs"
 
 	"github.com/kyleking/second-look/internal/artifact"
@@ -26,6 +28,7 @@ import (
 	"github.com/kyleking/second-look/internal/lease"
 	"github.com/kyleking/second-look/internal/measure"
 	"github.com/kyleking/second-look/internal/post"
+	"github.com/kyleking/second-look/internal/prepared"
 	"github.com/kyleking/second-look/internal/snapshot"
 	"github.com/kyleking/second-look/internal/structure"
 	"github.com/kyleking/second-look/internal/tui"
@@ -916,14 +919,29 @@ func localKnowledge() map[string]inbox.Known {
 	for i := range rows {
 		r := &rows[i]
 
-		was, _ := artifact.LoadSize(filepath.Dir(filepath.Dir(r.Path)), r.HeadSHA)
+		root := filepath.Dir(filepath.Dir(r.Path))
+		was, _ := artifact.LoadSize(root, r.HeadSHA)
 		out[artifact.PRKey(r.Repository, r.Number)] = inbox.Known{
 			Reviewed: true, Added: was.Added, Removed: was.Removed,
 			Ready: r.Ready, Draft: r.Draft, Replies: r.Replies,
+			Started: r.Total() > 0 || r.Body || hasRead(root, r),
 		}
 	}
 
 	return out
+}
+
+// hasRead reports whether any hunk of a staged review is marked read. Marks or
+// a diff that will not load count as none, since they only order the queue.
+func hasRead(root string, r *prepared.Review) bool {
+	set, err := seen.Load(artifact.SeenPath(root, r.Number))
+	if err != nil {
+		return false
+	}
+
+	patch, err := artifact.LoadDiff(root, r.HeadSHA)
+
+	return err == nil && set.Count(seen.Hunks(diff.Parse(patch))) > 0
 }
 
 // state is what the header says about how to read the queue: the sort, or what

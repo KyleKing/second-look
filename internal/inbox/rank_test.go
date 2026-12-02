@@ -32,7 +32,7 @@ func TestRank(t *testing.T) {
 	}
 
 	known := map[int]inbox.Known{
-		4: {Reviewed: true, Draft: 1},
+		4: {Reviewed: true, Started: true},
 		5: {Judgement: inbox.Judgement{Area: true}},
 		6: {Judgement: inbox.Judgement{Alone: true}},
 		7: {Judgement: inbox.Judgement{Priority: true}},

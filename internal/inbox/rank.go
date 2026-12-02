@@ -23,6 +23,9 @@ type Known struct {
 	Ready   int `json:"ready,omitempty"`
 	Draft   int `json:"draft,omitempty"`
 	Replies int `json:"replies,omitempty"`
+	// Started is a staged review someone has worked in: a comment of any
+	// status, a body, or a hunk marked read. One only fetched ahead is not.
+	Started bool `json:"started,omitempty"`
 	// Added and Removed are how many lines of the diff changed code. They are
 	// shown and never sorted on.
 	Added   int `json:"added,omitempty"`
@@ -67,9 +70,8 @@ func Recall(items []PullRequest, sizes artifact.Sizes, known map[string]Known) m
 
 // Rank orders a lane the way triage goes rather than the way a feed does.
 //
-// A draft sinks whatever else it is, since nobody is waiting on it. A review
-// holding comments comes next, because finishing one costs less than beginning
-// one. Then a priority label, then a row you are
+// A draft sinks whatever else it is, since nobody is waiting on it. A started
+// review comes next, because finishing one costs less than beginning one. Then a priority label, then a row you are
 // the only human asked to review, then one touching the area of the pull
 // request you opened last,
 // and last the oldest, since a pull request that has waited a week has waited
@@ -117,7 +119,7 @@ func sinks(p *PullRequest) int {
 }
 
 func started(k Known) int {
-	if k.Holds() {
+	if k.Started {
 		return 0
 	}
 
