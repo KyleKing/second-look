@@ -115,11 +115,7 @@ fi
 
 # The scene's own seeds are searched before the shared ones, so overriding an
 # answer is dropping a file of the same name into the scene.
-# mise's shims (jj, ast-grep) read their config and trust from under HOME, so the fresh one keeps them pointed at the real ones.
-mise_config="${MISE_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/mise}"
-mise_data="${MISE_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/mise}"
-mise_state="${MISE_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/mise}"
+tools=$("$here/toolpath.sh")
 # shellcheck disable=SC2086 # args is a command line, so it has to split
 HOME="$work/home" XDG_CONFIG_HOME="$work/config" SEED="$scene $here/fixture" \
-  MISE_CONFIG_DIR="$mise_config" MISE_DATA_DIR="$mise_data" MISE_STATE_DIR="$mise_state" \
-  PATH="$here/forge:$PATH" "$here/../second-look" $args
+  PATH="$here/forge:$tools$PATH" "$here/../second-look" $args

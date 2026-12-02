@@ -24,8 +24,7 @@ Env COLORTERM "truecolor"
 Env ARAGONITE_ICONS "unicode"
 
 Hide
-# mise reads its config and trust from the XDG dirs swapped below, which its shims (jj, gopls) still need.
-Type `export MISE_CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/mise" MISE_STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/mise"` Enter
+Type `export PATH="$(demo/toolpath.sh)$PATH"` Enter
 Type `export XDG_STATE_HOME=$(mktemp -d); mkdir -p "$XDG_STATE_HOME/second-look"; echo '{"first":"2026-01-01T00:00:00Z","welcomed":"2026-01-01T00:00:00Z"}' > "$XDG_STATE_HOME/second-look/coach.json"` Enter
 Type "export XDG_CONFIG_HOME=$(mktemp -d); clear" Enter
 Type "./second-look local $(test -d .jj && echo -r 8cc3241 || echo --range 8cc3241~..8cc3241)" Enter
