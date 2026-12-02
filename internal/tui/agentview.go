@@ -757,6 +757,10 @@ func (m *Model) agentDivider(focused bool) string {
 		head += " · waiting on you"
 	}
 
+	if at := m.tallPosition(focused); at != "" {
+		head += " · " + at
+	}
+
 	if n := len(m.agentQueue); n > 0 {
 		head += " · " + strconv.Itoa(n) + " queued"
 	}
@@ -781,6 +785,24 @@ func (m *Model) agentDivider(focused bool) string {
 	}
 
 	return badge + face.Render(cut(head, width))
+}
+
+// tallPosition is which lines of a selected block taller than the view show,
+// and empty for any other selection.
+func (m *Model) tallPosition(focused bool) string {
+	g, at := m.agentView.geo, m.agentView.at
+	if !focused || !m.agentView.browse || m.agentView.help || at >= len(g.starts) {
+		return ""
+	}
+
+	start, end := g.starts[at], g.ends[at]
+	if end-start <= g.room {
+		return ""
+	}
+
+	hi := g.rows - m.agentOff
+
+	return fmt.Sprintf("lines %d–%d of %d", max(hi-g.room, start)-start+1, min(hi, end)-start, end-start)
 }
 
 func (m *Model) pinnedLines(focused bool) []string {

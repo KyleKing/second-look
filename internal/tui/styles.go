@@ -297,6 +297,7 @@ func rangeFace(p theme.Palette, sk skin.Skin, ground func(color.Color, theme.Lif
 
 // monochrome swaps the row faces for ones a terminal with no color still draws.
 func (s *styles) monochrome() {
+	s.behind = lipgloss.NewStyle().Faint(true)
 	s.row = lipgloss.NewStyle().Reverse(true)
 	s.span = lipgloss.NewStyle().Underline(true)
 	s.rungs.waiting = rung{dim: s.rungs.waiting.dim.Faint(true), lit: s.rungs.waiting.lit.Faint(true)}
@@ -308,6 +309,8 @@ func (s *styles) monochrome() {
 // row is reverse video, as the skin's selection is, and a range is underlined.
 // The cursor chip keeps the accent, which 16 colors still has a near match for.
 func (s *styles) sixteen() {
+	// The receding grey maps to blue among 16 colors, as loud as what it sits behind.
+	s.behind = lipgloss.NewStyle().Faint(true)
 	s.row = lipgloss.NewStyle().Reverse(true)
 	s.band = s.row
 	s.span = lipgloss.NewStyle().Underline(true)

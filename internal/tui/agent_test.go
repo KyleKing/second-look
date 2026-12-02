@@ -404,7 +404,7 @@ func TestATallBlockReadsThrough(t *testing.T) {
 
 	run.key(tea.KeyPressMsg{Code: tea.KeyUp})
 
-	if !shows(80) || shows(1) {
+	if !shows(80) || shows(1) || !strings.Contains(plain(m.Frame()), " of 82") {
 		t.Fatalf("up did not land on the tall answer's tail:\n%s", plain(m.Frame()))
 	}
 
