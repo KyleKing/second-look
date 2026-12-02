@@ -127,11 +127,9 @@ type keyMap struct {
 	SendSet key.Binding
 	// DropQueued drops the last message staged for the agent.
 	DropQueued key.Binding
-	// Expand unfolds a run of tool calls in the agent pane into one line a
-	// call, with what each returned. It shares ctrl+o with JumpBack: the pane
-	// owns the key while it is open, and there is nowhere to jump back to in
-	// a transcript.
-	Expand key.Binding
+	// SwitchPane takes tab from NextNote while the agent pane is open.
+	SwitchPane key.Binding
+	Transcript key.Binding
 	// Interrupt stops the turn the pane's agent is running without ending the
 	// session, the gentler half of what EndPane does to the pane's program.
 	Interrupt key.Binding
@@ -213,7 +211,8 @@ func defaultKeyMap() keyMap {
 		Quit:        key.NewBinding(key.WithKeys("q", ctrlCKey, escKey), key.WithHelp("q", quitWord)),
 		SendSet:     key.NewBinding(key.WithKeys("ctrl+t"), key.WithHelp("ctrl+t", "hand the todos over")),
 		DropQueued:  key.NewBinding(key.WithKeys("ctrl+w"), key.WithHelp("ctrl+w", "drop the last queued")),
-		Expand:      key.NewBinding(key.WithKeys("ctrl+o"), key.WithHelp("ctrl+o", "the tool calls")),
+		SwitchPane:  key.NewBinding(key.WithKeys(tabKey), key.WithHelp(tabKey, "the pane or the diff")),
+		Transcript:  key.NewBinding(key.WithKeys(upKey, "k"), key.WithHelp(upKey, "the transcript")),
 		Interrupt:   key.NewBinding(key.WithKeys("ctrl+x"), key.WithHelp("ctrl+x", "interrupt the turn")),
 		JumpBack:    key.NewBinding(key.WithKeys("ctrl+o"), key.WithHelp("ctrl+o", "back")),
 		JumpForward: key.NewBinding(key.WithKeys("ctrl+i"), key.WithHelp("ctrl+i", "forward")),
@@ -371,9 +370,17 @@ func helpTree(rounds [][2]string) []keyhint.Hint {
 		{Key: "e", What: "edit what is here: a comment, the review's prose"},
 		{Key: "E", What: "editing a note"},
 		{Key: "!", What: "a shell"},
-		{Key: "T", What: "todos to an agent, or on an empty review, asks one to draft it"},
-		{What: "T again reopens the pane; ctrl+x stops the turn, ctrl+\\ ends the session"},
 		{What: "writing is vim, esc twice keeps it; enter saves, ctrl+j a new line; ctrl+t swaps in an agent's"},
+		{What: "the agent pane", Head: true},
+		{Key: "T", What: "opens it, or comes back to it"},
+		{Key: tabKey, What: "between the pane and the diff, keeping both"},
+		{Key: upKey, What: "from the prompt to the transcript's blocks"},
+		{Key: walkKeys, What: "a block, enter or za folds it, zR/zM all of them"},
+		{Key: "]]/[[", What: "the next or previous turn"},
+		{Key: "o", What: "the file and line a block names, in the diff"},
+		{Key: "i/esc", What: "back to the prompt"},
+		{Key: "ctrl+t", What: "the todos, or on an empty review, ask for a draft"},
+		{Key: "ctrl+x", What: "interrupt the turn; ctrl+\\ ends the session"},
 		{What: "conversations", Head: true},
 		{Key: "R", What: "resolve the thread, with r/t/x its other verdicts"},
 		{Key: ",", What: "a reaction", Kids: asHints(reactObjects())},

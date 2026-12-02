@@ -1,0 +1,30 @@
+
+jj-diff#42
+▌                                                                               
+     internal/vcs/diff.go  +2 -1                                                
+       func Parse(r io.Reader) ([]Hunk, error) { ───────────────────────────────
+ INSERT  stub · Code ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+
+
+
+
+
+
+  › story:internal/vcs/diff.go  done
+  ▸ 11 tool calls · 1 failed · 1 thought
+    ▾ ✗ go test ./testdata/fixture/...  failed
+        --- FAIL: TestTotal
+            sample_test.go:12: got 1, want 0
+        FAIL
+  ▾ One finding. total starts at 0 but the loop at internal/vcs/diff.go:20
+    counts the header row, so an empty input reports 1.
+    
+    - The test that fails is TestTotal, which pins the empty case.
+    - Nothing else in the file depends on the count.
+    
+    I staged it as a major comment on that line.
+
+❯ talk to stub                                                                
+ enter send   up transcript   tab the diff   ctrl+t ask for a draft   esc normal

@@ -1,0 +1,30 @@
+
+jj-diff#42                                   2 files · +2 −1   agent done     0%
+vcs ●───────────────────────────────────────────────────────────────────────┊─  
+▌                                                                               
+     internal/vcs/diff.go  +2 -1                                                
+       func Parse(r io.Reader) ([]Hunk, error) { ───────────────────────────────
+  14       first := 1                                                           
+  15 +     lines, err := split(r)                                               
+  16 +     if err != nil {                                                      
+  17       last := 4                                                            
+     internal/vcs/git.go                                                        
+       func Head() string { ────────────────────────────────────────────────────
+ 201       return head                                                          
+
+
+
+
+
+
+
+
+ stub · Code · tab returns ─────────────────────────────────────────────────────
+        FAIL
+    ▸ ✓ Read internal/vcs/diff.go:20
+  ▾ One finding. total starts at 0 but the loop at internal/vcs/diff.go:20
+    counts the header row, so an empty input reports 1.
+    
+
+❯ talk to stub                                                                
+ j/k line   ] go to   \\ code   T agent   P publish   ? help   q quit

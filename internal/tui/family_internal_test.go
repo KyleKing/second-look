@@ -58,7 +58,7 @@ func TestKeymap_AgreesWithShared(t *testing.T) {
 // open, and the arrow and home/end aliases of keys the mirror does carry.
 var (
 	modalFields = []string{
-		"EndPane", "SendSet", "DropQueued", "Expand", "Interrupt", "Callers", "Callees",
+		"EndPane", "SendSet", "DropQueued", "Interrupt", "SwitchPane", "Transcript", "Callers", "Callees",
 	}
 	aliasKeys = []string{homeKey, endKey, "left", "right"}
 )

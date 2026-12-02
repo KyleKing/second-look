@@ -151,6 +151,10 @@ func prompt(f frame) {
 		tools(f, p.SessionID, text)
 
 		return
+	case strings.HasPrefix(text, "story"):
+		story(f, p.SessionID, strings.TrimPrefix(strings.TrimPrefix(text, "story"), ":"))
+
+		return
 	case strings.HasPrefix(text, "lines:"):
 		n, err := strconv.Atoi(strings.TrimPrefix(text, "lines:"))
 		if err != nil || n < 1 {
@@ -249,6 +253,54 @@ func tools(f frame, session, text string) {
 	}
 
 	say(session, fmt.Sprintf("%d tools done", n))
+	result(f.ID, map[string]any{"stopReason": "end_turn"})
+}
+
+// story answers "story" or "story:<path>" with a review-shaped turn to fold:
+// a thought, calls on path with one failing, and an answer citing path:line.
+func story(f frame, session, path string) {
+	if path == "" {
+		path = "testdata/fixture/sample.go"
+	}
+
+	notify(session, "agent_thought_chunk", map[string]any{
+		"messageId": fmt.Sprintf("t%d", said.Add(1)),
+		"content": map[string]any{"type": "text", "text": "The diff adds one file. " +
+			"Read it whole, then check how the loop treats an empty slice."},
+	})
+
+	dir, _ := os.Getwd() //nolint:errcheck // an empty dir still names a relative path
+	file := dir + "/" + path
+
+	call := func(i int, title, status, out string, line int) {
+		id := fmt.Sprintf("story-%d", i)
+		notify(session, "tool_call", map[string]any{
+			"toolCallId": id, "title": title, "status": "in_progress",
+			"locations": []map[string]any{{"path": file, "line": line}},
+		})
+		notify(session, "tool_call_update", map[string]any{
+			"toolCallId": id, "status": status,
+			"content": []map[string]any{
+				{"type": "content", "content": map[string]any{"type": "text", "text": out}},
+			},
+		})
+	}
+
+	for i := 1; i <= 9; i++ {
+		call(i, fmt.Sprintf("Read %s:%d", path, i*5), "completed",
+			fmt.Sprintf("lines %d to %d", i*5, i*5+4), i*5)
+	}
+
+	say(session, "The loop reads fine; running the tests next.")
+	call(10, "go test ./testdata/fixture/...", "failed",
+		"--- FAIL: TestTotal\n    sample_test.go:12: got 1, want 0\nFAIL", 20)
+	call(11, "Read "+path+":20", "completed", "total := 0", 20)
+
+	say(session, "One finding. `total` starts at 0 but the loop at "+path+":20 "+
+		"counts the header row, so an empty input reports 1.\n\n"+
+		"- The test that fails is TestTotal, which pins the empty case.\n"+
+		"- Nothing else in the file depends on the count.\n\n"+
+		"I staged it as a major comment on that line.")
 	result(f.ID, map[string]any{"stopReason": "end_turn"})
 }
 

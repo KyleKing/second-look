@@ -1,0 +1,30 @@
+
+jj-diff#42
+▌                                                                               
+     internal/vcs/diff.go  +2 -1                                                
+       func Parse(r io.Reader) ([]Hunk, error) { ───────────────────────────────
+ stub · Code ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+▌ ▾ 11 tool calls · 1 failed · 1 thought   enter folds
+      stub heard: story:internal/vcs/diff.go
+    ▸ The diff adds one file. Read it whole, then check how the loop …  2 lines
+    ▸ ✓ Read internal/vcs/diff.go:5
+    ▸ ✓ Read internal/vcs/diff.go:10
+    ▸ ✓ Read internal/vcs/diff.go:15
+    ▸ ✓ Read internal/vcs/diff.go:20
+    ▸ ✓ Read internal/vcs/diff.go:25
+    ▸ ✓ Read internal/vcs/diff.go:30
+    ▸ ✓ Read internal/vcs/diff.go:35
+    ▸ ✓ Read internal/vcs/diff.go:40
+    ▸ ✓ Read internal/vcs/diff.go:45
+      The loop reads fine; running the tests next.
+    ▾ ✗ go test ./testdata/fixture/...  failed
+        --- FAIL: TestTotal
+            sample_test.go:12: got 1, want 0
+        FAIL
+    ▸ ✓ Read internal/vcs/diff.go:20
+  ▾ One finding. total starts at 0 but the loop at internal/vcs/diff.go:20
+    counts the header row, so an empty input reports 1.
+    
+
+❯ talk to stub                                                                
+ j/k block   enter/za fold   i/esc prompt   tab the diff

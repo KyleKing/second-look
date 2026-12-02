@@ -17,6 +17,7 @@ import (
 	"os/exec"
 	"strings"
 	"sync"
+	"time"
 
 	wire "github.com/caelis-labs/acp-go-sdk"
 )
@@ -28,14 +29,22 @@ var ErrBusy = errors.New("a turn is still running")
 // ErrNoAdapter is a Start asked to run nothing: no agent was configured.
 var ErrNoAdapter = errors.New("no adapter to run")
 
-// Entry is one block of the transcript the pane draws. Tool entries carry a
-// Status word the agent reports and Detail what the call returned; the other
-// kinds leave both empty.
+// Entry is one block of the transcript. Status, Detail, and Where are a tool
+// call's; Took is an End's, zero for a turn replayed from a loaded session.
 type Entry struct {
 	Kind   EntryKind
 	Text   string
 	Status string
 	Detail string
+	Where  []Location
+	Took   time.Duration
+}
+
+// Location is a file a tool call touched: an absolute path, and Line zero
+// where the agent named none.
+type Location struct {
+	Path string
+	Line int
 }
 
 // EntryKind is which voice a transcript line speaks in.
@@ -301,11 +310,12 @@ func (s *Session) Prompt(ctx context.Context, text string) (string, error) {
 	// The turn's close goes on the transcript while the lock is held, so a
 	// reader never sees a finished turn still marked busy.
 	end := "failed"
+	start := time.Now()
 
 	defer func() {
 		s.mu.Lock()
 		s.busy = false
-		s.lines = append(s.lines, Entry{Kind: End, Text: end})
+		s.lines = append(s.lines, Entry{Kind: End, Text: end, Took: time.Since(start)})
 		s.mu.Unlock()
 		s.wake()
 	}()
@@ -445,7 +455,8 @@ func (s *Session) SessionUpdate(_ context.Context, n wire.SessionNotification) e
 		s.append("thought:"+mid(u.AgentThoughtChunk.MessageId), Thought, blockText(u.AgentThoughtChunk.Content))
 	case u.ToolCall != nil:
 		s.tool(string(u.ToolCall.ToolCallId), toolTitle(u.ToolCall.Name, u.ToolCall.Title),
-			string(u.ToolCall.Status), toolDetail(u.ToolCall.Content, u.ToolCall.RawOutput))
+			string(u.ToolCall.Status), toolDetail(u.ToolCall.Content, u.ToolCall.RawOutput),
+			locations(u.ToolCall.Locations))
 	case u.ToolCallUpdate != nil:
 		title := ""
 		if u.ToolCallUpdate.Title != nil {
@@ -458,7 +469,8 @@ func (s *Session) SessionUpdate(_ context.Context, n wire.SessionNotification) e
 		}
 
 		s.tool(string(u.ToolCallUpdate.ToolCallId), title, status,
-			toolDetail(u.ToolCallUpdate.Content, u.ToolCallUpdate.RawOutput))
+			toolDetail(u.ToolCallUpdate.Content, u.ToolCallUpdate.RawOutput),
+			locations(u.ToolCallUpdate.Locations))
 	case u.Plan != nil:
 		s.plan(u.Plan.Entries)
 	}
@@ -527,7 +539,7 @@ func (s *Session) append(id string, kind EntryKind, text string) {
 
 // tool opens or patches a tool entry: the id says which, and an empty field
 // keeps what was there because an update that omits it is leaving it alone.
-func (s *Session) tool(id, title, status, detail string) {
+func (s *Session) tool(id, title, status, detail string, where []Location) {
 	at, ok := s.seen["tool:"+id]
 	if !ok {
 		at = len(s.lines)
@@ -546,6 +558,25 @@ func (s *Session) tool(id, title, status, detail string) {
 	if detail != "" {
 		s.lines[at].Detail = detail
 	}
+
+	if len(where) > 0 {
+		s.lines[at].Where = where
+	}
+}
+
+func locations(in []wire.ToolCallLocation) []Location {
+	out := make([]Location, 0, len(in))
+
+	for _, l := range in {
+		at := Location{Path: l.Path}
+		if l.Line != nil {
+			at.Line = int(*l.Line)
+		}
+
+		out = append(out, at)
+	}
+
+	return out
 }
 
 // plan replaces the plan entry whole, the same way the wire replaces it.

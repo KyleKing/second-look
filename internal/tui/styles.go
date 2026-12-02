@@ -97,8 +97,10 @@ type styles struct {
 	cardNote lipgloss.Style
 	// code is the chip inline code and fenced blocks draw in on the agent
 	// transcript: a raised cell so code stands off the prose around it.
-	code     lipgloss.Style
-	severity map[string]lipgloss.Style
+	code       lipgloss.Style
+	promptNow  lipgloss.Style
+	promptPast lipgloss.Style
+	severity   map[string]lipgloss.Style
 }
 
 // terminalLook is what the terminal has said about itself: the color profile it
@@ -242,6 +244,8 @@ func newStyles(l terminalLook, iconSetting string) styles {
 		fill:        ground(p.Surface0, theme.Surface),
 		cardNote:    base.Foreground(p.Subtext0).Italic(true),
 		code:        base.Foreground(p.Sky).Background(ground(p.Surface0, theme.Surface)),
+		promptNow:   base.Foreground(accent(p)).Bold(true),
+		promptPast:  base.Foreground(p.Subtext0).Bold(true),
 		severity: map[string]lipgloss.Style{
 			"blocker": base.Foreground(p.Red).Bold(true),
 			"major":   base.Foreground(p.Peach).Bold(true),

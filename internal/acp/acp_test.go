@@ -5,7 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"slices"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -305,7 +305,7 @@ func TestSessionLoadsARecordedOne(t *testing.T) {
 		{Kind: acp.You, Text: "one prompt in two chunks"},
 		{Kind: acp.Agent, Text: "reloaded transcript"},
 	}
-	if got := s.Entries(); !slices.Equal(got, want) {
+	if got := s.Entries(); !reflect.DeepEqual(got, want) {
 		t.Errorf("the replay reads %+v, want %+v", got, want)
 	}
 }

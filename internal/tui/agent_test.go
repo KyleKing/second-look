@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -110,25 +111,6 @@ func (l *loop) wait(fn func() bool) {
 	}
 }
 
-// scrollUntil half-pages the pane — up first, then back down, since a scroll
-// too far walks past what it hunted — until the frame shows the line or the
-// transcript stops moving either way.
-func scrollUntil(run *loop, want string) {
-	for _, k := range []rune{'u', 'd'} {
-		for range 8 {
-			if strings.Contains(plain(run.m.Frame()), want) {
-				return
-			}
-
-			before := run.m.Frame()
-			run.key(tea.KeyPressMsg{Code: k, Mod: tea.ModCtrl})
-			if run.m.Frame() == before {
-				break
-			}
-		}
-	}
-}
-
 // Handing a todo set to a configured agent is a conversation, not a process
 // that exits: T opens the pane over the session and spends nothing, ctrl+t
 // hands the owed set over as the prompt, the transcript and the ask draw in
@@ -180,7 +162,7 @@ func TestAgentPaneCarriesAWholeTurn(t *testing.T) {
 
 	frame := plain(m.Frame())
 	for _, want := range []string{
-		"stub", "esc twice leaves", "runs the tests", "1 Allow", "2 Reject",
+		"stub", "esc decline", "runs the tests", "1 Allow", "2 Reject",
 	} {
 		if !strings.Contains(frame, want) {
 			t.Errorf("the pane is missing %q:\n%s", want, frame)
@@ -189,20 +171,24 @@ func TestAgentPaneCarriesAWholeTurn(t *testing.T) {
 
 	// A digit answers the ask; the turn ends on it.
 	run.key(letter('1'))
-	run.wait(func() bool {
-		return strings.Contains(plain(m.Frame()), "agent done")
-	})
+	run.wait(func() bool { return turnDone(m, "selected allow") })
 
-	// The pane holds the tail; the reply is a scroll up into the turn, or back
-	// down where a scroll too far walked past it into the prompt.
-	scrollUntil(run, "stub heard:")
-	run.wait(func() bool {
-		return strings.Contains(plain(m.Frame()), "stub heard:")
-	})
-
-	if frame := plain(m.Frame()); !strings.Contains(frame, "stub heard:") {
-		t.Errorf("the scrolled transcript lost the turn's start:\n%s", frame)
+	// up lands on the answer, k on the folded activity, and enter opens it.
+	if frame := plain(m.Frame()); strings.Contains(frame, "stub heard:") ||
+		!strings.Contains(frame, "▸ 1 tool call") {
+		t.Errorf("the finished turn did not fold its activity:\n%s", frame)
 	}
+
+	run.key(tea.KeyPressMsg{Code: tea.KeyUp})
+	run.key(letter('k'))
+	run.key(tea.KeyPressMsg{Code: tea.KeyEnter})
+
+	if frame := plain(m.Frame()); !strings.Contains(frame, "stub heard:") ||
+		!strings.Contains(frame, "▾ 1 tool call") {
+		t.Errorf("enter did not open the activity under the cursor:\n%s", frame)
+	}
+
+	run.key(tea.KeyPressMsg{Code: tea.KeyEscape})
 
 	// Esc leaves the pane, not the session: the title still carries its word.
 	run.key(tea.KeyPressMsg{Code: tea.KeyEscape}) // insert to normal
@@ -280,10 +266,11 @@ func TestHandoffOnAnEmptyReviewAsksTheAgentToDraftIt(t *testing.T) {
 	// A second T, still with nothing owed, resumes the same conversation
 	// rather than asking it to draft the review all over again.
 	run.key(letter('1'))
-	run.wait(func() bool { return strings.Contains(plain(m.Frame()), "agent done") })
+	run.wait(func() bool { return turnDone(m, "selected allow") })
 	run.key(tea.KeyPressMsg{Code: tea.KeyEscape}) // insert to normal
 	run.key(tea.KeyPressMsg{Code: tea.KeyEscape})
 	run.key(letter('T'))
+	openEverything(run)
 
 	if frame := plain(m.Frame()); strings.Count(frame, "stub heard: Review") != 1 {
 		t.Errorf("T asked the agent to draft the review twice:\n%s", frame)
@@ -328,7 +315,7 @@ func TestAReopenedAgentPaneTakesALine(t *testing.T) {
 		return strings.Contains(plain(m.Frame()), "1 Allow")
 	})
 	run.key(letter('1'))
-	run.wait(func() bool { return strings.Contains(plain(m.Frame()), "agent done") })
+	run.wait(func() bool { return turnDone(m, "selected allow") })
 
 	run.key(tea.KeyPressMsg{Code: tea.KeyEscape}) // insert to normal
 	run.key(tea.KeyPressMsg{Code: tea.KeyEscape})
@@ -451,89 +438,150 @@ func TestLinesStagedDuringATurnSendInOrder(t *testing.T) {
 	}
 }
 
-// A run of calls folds to one line so the agent's own words stay in frame,
-// and ctrl+o unfolds it into a line a call with each call's output.
-func TestThePaneFoldsARunOfToolCalls(t *testing.T) {
+// A finished turn folds its calls into one row that enter, zR, and zM open
+// and close.
+func TestThePaneFoldsATurnsCalls(t *testing.T) {
 	t.Parallel()
 
-	stub := stubPath(t)
-
-	sub := &counter{}
-	home := t.TempDir()
-	path := filepath.Join(home, "pr-42.toml")
-	review := &artifact.Review{
-		Version: artifact.SchemaVersion, Owner: "kyleking", Repo: "jj-diff", Number: 42,
-		HeadSHA: "a1b2c3d", Event: artifact.EventComment,
-	}
-	if err := artifact.Save(path, review); err != nil {
-		t.Fatal(err)
-	}
-
-	m := tui.New(t.Context(), review, diff.Parse([]byte(patch)), path, sub.post,
-		tui.WithStore(home),
-		tui.WithAgent(func(ctx context.Context, loadID string) (*acp.Session, error) {
-			return acp.Start(ctx, []string{stub}, home, loadID, "")
-		}))
-	m.Init()
-	m.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
-
-	run := looped(m)
-	run.key(letter('T'))
-	run.wait(func() bool {
-		return strings.Contains(plain(m.Frame()), "talk to stub")
-	})
+	run := openStub(t)
+	m := run.m
 
 	run.typeLine("tools:6")
-	run.wait(func() bool {
-		return strings.Contains(plain(m.Frame()), "─ done")
-	})
+	run.wait(func() bool { return turnDone(m, "6 tools done") })
 
 	frame := plain(m.Frame())
-	if !strings.Contains(frame, "· 6 tool calls · completed") {
-		t.Fatalf("the run did not fold to one line:\n%s", frame)
+	if !strings.Contains(frame, "▸ 6 tool calls") || strings.Contains(frame, "tool number") {
+		t.Fatalf("the calls did not fold to one row:\n%s", frame)
 	}
 
-	if strings.Contains(frame, "tool number") {
-		t.Errorf("a folded run still draws a line a call:\n%s", frame)
-	}
-
-	if !strings.Contains(frame, "6 tools done") {
-		t.Errorf("the agent's own words are not in frame:\n%s", frame)
-	}
-
-	if !strings.Contains(frame, "─ done") {
-		t.Errorf("the transcript does not say the turn ended:\n%s", frame)
-	}
-
-	run.key(tea.KeyPressMsg{Code: 'o', Mod: tea.ModCtrl})
+	run.key(tea.KeyPressMsg{Code: tea.KeyUp})
+	run.key(letter('k'))
+	run.key(tea.KeyPressMsg{Code: tea.KeyEnter})
 
 	frame = plain(m.Frame())
-	for _, want := range []string{"tool number 6", "output of tool 6"} {
-		if !strings.Contains(frame, want) {
-			t.Errorf("ctrl+o did not unfold %q:\n%s", want, frame)
-		}
+	if !strings.Contains(frame, "tool number 6") || strings.Contains(frame, "output of tool 6") {
+		t.Errorf("enter did not open the row to a line a call:\n%s", frame)
 	}
 
-	if strings.Contains(frame, "tool calls · ctrl+o unfolds") {
-		t.Errorf("an unfolded run still draws the fold line:\n%s", frame)
+	for _, k := range "zR" {
+		run.key(letter(k))
 	}
 
-	run.key(tea.KeyPressMsg{Code: 'o', Mod: tea.ModCtrl})
+	if frame := plain(m.Frame()); !strings.Contains(frame, "output of tool 6") {
+		t.Errorf("zR did not open each call's output:\n%s", frame)
+	}
 
-	if frame := plain(m.Frame()); !strings.Contains(frame, "· 6 tool calls") {
-		t.Errorf("ctrl+o did not fold the run back up:\n%s", frame)
+	for _, k := range "zM" {
+		run.key(letter(k))
+	}
+
+	if frame := plain(m.Frame()); strings.Contains(frame, "tool number") {
+		t.Errorf("zM did not fold the calls back up:\n%s", frame)
 	}
 }
 
-// Once a newer turn opens, a finished turn too tall to read at a glance folds
-// to its prompt and how it ended — the spine of what was asked stays, the
-// wall goes — and ctrl+o opens it back where it was.
-func TestAnOlderTurnFoldsOnceANewerOneOpens(t *testing.T) {
+// An earlier tall answer folds once a newer turn opens, and [[ walks back to it.
+func TestAnOlderAnswerFoldsOnceANewerTurnOpens(t *testing.T) {
 	t.Parallel()
+
+	run := openStub(t)
+	m := run.m
+
+	run.typeLine("lines:14")
+	run.wait(func() bool { return turnDone(m, "line number 14") })
+
+	run.typeLine("fast:more")
+	run.wait(func() bool { return turnDone(m, "stub heard: fast:more") })
+
+	frame := plain(m.Frame())
+	if !strings.Contains(frame, "› lines:14") || strings.Contains(frame, "line number") {
+		t.Fatalf("the older answer did not fold:\n%s", frame)
+	}
+
+	run.key(tea.KeyPressMsg{Code: tea.KeyUp})
+	for _, k := range "[[[[j" {
+		run.key(letter(k))
+	}
+
+	run.key(tea.KeyPressMsg{Code: tea.KeyEnter})
+
+	if frame := plain(m.Frame()); !strings.Contains(frame, "line number 14") {
+		t.Errorf("[[ and enter did not open the folded answer:\n%s", frame)
+	}
+}
+
+// o hands the diff the keyboard at the place a block names; tab comes back to
+// the same block.
+func TestABlockShowsWhatItNamesInTheDiff(t *testing.T) {
+	t.Parallel()
+
+	run := openStub(t)
+	m := run.m
+
+	run.typeLine("story:" + parsed)
+	run.wait(func() bool { return turnDone(m, "major comment") })
+
+	run.key(tea.KeyPressMsg{Code: tea.KeyUp})
+	run.key(letter('o'))
+
+	if m.CursorFile() != parsed {
+		t.Fatalf("o left the cursor on %q, not %s", m.CursorFile(), parsed)
+	}
+
+	frame := plain(m.Frame())
+	if !strings.Contains(frame, "tab returns") || strings.Contains(frame, "o in the diff") {
+		t.Errorf("the diff did not take the keyboard with the pane kept:\n%s", frame)
+	}
+
+	run.key(tea.KeyPressMsg{Code: tea.KeyTab})
+
+	if frame := plain(m.Frame()); !strings.Contains(frame, "o diff") {
+		t.Errorf("tab did not come back to the selected block:\n%s", frame)
+	}
+}
+
+// The pane focused on its prompt, on an opened activity, and handed to the diff.
+func TestAgentPaneFrames(t *testing.T) {
+	t.Parallel()
+
+	for _, width := range []int{80, 120} {
+		t.Run(strconv.Itoa(width), func(t *testing.T) {
+			t.Parallel()
+
+			run := openStub(t, width)
+			m := run.m
+
+			run.typeLine("story:" + parsed)
+			run.wait(func() bool { return turnDone(m, "major comment") })
+
+			frames := make([][2]string, 0, 3)
+			frames = append(frames, [2]string{"prompt", plain(m.Frame())})
+
+			run.key(tea.KeyPressMsg{Code: tea.KeyUp})
+			for _, k := range "kk" {
+				run.key(letter(k))
+			}
+			run.key(tea.KeyPressMsg{Code: tea.KeyEnter})
+			frames = append(frames, [2]string{"browse", plain(m.Frame())})
+
+			run.key(tea.KeyPressMsg{Code: tea.KeyTab})
+			frames = append(frames, [2]string{"away", plain(m.Frame())})
+
+			for _, f := range frames {
+				t.Run(f[0], func(t *testing.T) {
+					t.Parallel()
+					goldenFrame(t, f[1])
+				})
+			}
+		})
+	}
+}
+
+func openStub(t *testing.T, width ...int) *loop {
+	t.Helper()
 
 	stub := stubPath(t)
 
-	sub := &counter{}
 	home := t.TempDir()
 	path := filepath.Join(home, "pr-42.toml")
 	review := &artifact.Review{
@@ -544,13 +592,13 @@ func TestAnOlderTurnFoldsOnceANewerOneOpens(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	m := tui.New(t.Context(), review, diff.Parse([]byte(patch)), path, sub.post,
+	m := tui.New(t.Context(), review, diff.Parse([]byte(patch)), path, (&counter{}).post,
 		tui.WithStore(home),
 		tui.WithAgent(func(ctx context.Context, loadID string) (*acp.Session, error) {
 			return acp.Start(ctx, []string{stub}, home, loadID, "")
 		}))
 	m.Init()
-	m.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
+	m.Update(tea.WindowSizeMsg{Width: append(width, 100)[0], Height: 30})
 
 	run := looped(m)
 	run.key(letter('T'))
@@ -558,30 +606,21 @@ func TestAnOlderTurnFoldsOnceANewerOneOpens(t *testing.T) {
 		return strings.Contains(plain(m.Frame()), "talk to stub")
 	})
 
-	run.typeLine("lines:14")
-	run.wait(func() bool {
-		return strings.Contains(plain(m.Frame()), "─ done")
-	})
+	return run
+}
 
-	run.typeLine("fast:more")
-	run.wait(func() bool {
-		return strings.Contains(plain(m.Frame()), "stub heard: fast:more") &&
-			strings.Contains(plain(m.Frame()), "─ done")
-	})
-
+// turnDone waits out the turn's end, which can land after its reply.
+func turnDone(m *tui.Model, want string) bool {
 	frame := plain(m.Frame())
-	if !strings.Contains(frame, "› lines:14 · done") {
-		t.Fatalf("the older turn did not fold to its prompt:\n%s", frame)
-	}
 
-	if strings.Contains(frame, "line number") {
-		t.Errorf("a folded turn still draws its lines:\n%s", frame)
-	}
+	return strings.Contains(frame, want) && !strings.Contains(frame, "working…")
+}
 
-	run.key(tea.KeyPressMsg{Code: 'o', Mod: tea.ModCtrl})
+func openEverything(run *loop) {
+	run.key(tea.KeyPressMsg{Code: tea.KeyUp})
 
-	if frame := plain(m.Frame()); !strings.Contains(frame, "line number 14") {
-		t.Errorf("ctrl+o did not open the folded turn:\n%s", frame)
+	for _, k := range "zR" {
+		run.key(letter(k))
 	}
 }
 
@@ -624,22 +663,20 @@ func TestInterruptingATurnEndsIt(t *testing.T) {
 	})
 
 	frame := plain(m.Frame())
-	if !strings.Contains(frame, "ctrl+x interrupts") {
-		t.Fatalf("the divider does not name the interrupt key while a turn runs:\n%s", frame)
+	if !strings.Contains(frame, "ctrl+x interrupt") {
+		t.Fatalf("the footer does not name the interrupt key while a turn runs:\n%s", frame)
 	}
 
 	run.key(tea.KeyPressMsg{Code: 'x', Mod: tea.ModCtrl})
 	run.wait(func() bool {
-		return strings.Contains(plain(m.Frame()), "─ interrupted")
+		return strings.Contains(plain(m.Frame()), "› hold  interrupted")
 	})
 
 	run.typeLine("fast:alive")
-	run.wait(func() bool {
-		return strings.Contains(plain(m.Frame()), "─ done")
-	})
+	run.wait(func() bool { return turnDone(m, "stub heard: fast:alive") })
 
-	if frame := plain(m.Frame()); strings.Contains(frame, "working…") {
-		t.Errorf("an ended turn still says working:\n%s", frame)
+	if frame := plain(m.Frame()); !turnDone(m, "stub heard: fast:alive") {
+		t.Errorf("the session did not take the next line after the interrupt:\n%s", frame)
 	}
 }
 
@@ -706,7 +743,7 @@ func TestEscPeelsStagedLinesThenThePane(t *testing.T) {
 
 	run.key(tea.KeyPressMsg{Code: tea.KeyEscape})
 
-	if frame := plain(m.Frame()); strings.Contains(frame, "leaves · ctrl+\\ ends") {
+	if frame := plain(m.Frame()); strings.Contains(frame, "talk to stub") {
 		t.Errorf("esc left the queue but not the pane:\n%s", frame)
 	}
 }

@@ -113,9 +113,8 @@ type Model struct {
 	asker Asker
 	// agentStart opens an agent session over ACP, and agent is the live one.
 	// agentOpen is the pane its transcript draws in, which esc leaves without
-	// ending the session; agentDead is how it ended, agentOff how far back
-	// the transcript is scrolled, and agentExpand unfolds what the transcript
-	// collapses: a run of tool calls and the finished turns too tall to draw.
+	// ending the session; agentDead is how it ended, and agentOff how far back
+	// the transcript is scrolled.
 	// agentQueue is what the person staged while a turn was running, and
 	// agentSending marks one already dispatched, so a pump cannot start a
 	// second turn beside the first. agentCancel is the turn ctx's stop,
@@ -126,7 +125,7 @@ type Model struct {
 	agentOpen    bool
 	agentDead    error
 	agentOff     int
-	agentExpand  bool
+	agentView    paneView
 	agentIn      *vimtext.Field
 	agentQueue   []string
 	agentSending bool
@@ -807,7 +806,7 @@ func (m *Model) handle(msg tea.Msg) (tea.Model, tea.Cmd) {
 		switch {
 		case m.pane != nil:
 			m.pane.Paste(msg.Content)
-		case m.agentOpen && m.agent != nil:
+		case m.agentFocused():
 			cmd = m.feedAgent(msg)
 		case m.editing != nil:
 			_, cmd = m.feedEdit(msg)
@@ -1091,7 +1090,7 @@ func (m *Model) keyOwner() (func(tea.KeyPressMsg) (tea.Model, tea.Cmd), bool) {
 	switch {
 	case m.pane != nil:
 		return m.paneKey, true
-	case m.agentOpen && m.agent != nil:
+	case m.agentFocused():
 		return m.agentKey, true
 	default:
 		return nil, false
@@ -1103,7 +1102,7 @@ func (m *Model) keyOwner() (func(tea.KeyPressMsg) (tea.Model, tea.Cmd), bool) {
 // is what the journal must never record.
 func (m *Model) writing() bool {
 	return m.editing != nil || m.labeler != nil || m.searching || m.files.typing || m.pane != nil ||
-		m.drafting != nil || (m.agentOpen && m.agent != nil)
+		m.drafting != nil || m.agentFocused()
 }
 
 // promptKey routes a key while something owns the keyboard, reporting whether
@@ -1369,7 +1368,7 @@ func (m *Model) glideStep() tea.Cmd {
 // when the mouse may move the cursor.
 func (m *Model) quiet() bool {
 	return !m.pal.IsOpen() && !m.aboutOpen && !m.outline.open && m.showing == nil &&
-		m.labeler == nil && m.editing == nil && m.pane == nil && !m.agentOpen
+		m.labeler == nil && m.editing == nil && m.pane == nil && !m.agentFocused()
 }
 
 // click closes the legend from outside it, and puts the cursor on the row
@@ -1479,6 +1478,11 @@ func (m *Model) leaves(msg tea.KeyPressMsg) (tea.Cmd, bool) {
 		}
 
 		esc := msg.String() == escKey
+		if esc && m.agentOpen && m.agent != nil {
+			m.agentOpen = false
+
+			return nil, true
+		}
 
 		return func() tea.Msg { return leftMsg{esc: esc} }, true
 	case m.posted && key.Matches(msg, m.keys.Accept):
@@ -1502,7 +1506,7 @@ func (m *Model) mode(msg tea.KeyPressMsg) (bool, tea.Model, tea.Cmd) {
 	}
 
 	switch {
-	case m.overlayKey(msg):
+	case m.overlayKey(msg), m.backToPane(msg):
 	case key.Matches(msg, m.keys.More), key.Matches(msg, m.keys.Less):
 		by := step
 		if key.Matches(msg, m.keys.Less) {
@@ -1533,6 +1537,16 @@ func (m *Model) mode(msg tea.KeyPressMsg) (bool, tea.Model, tea.Cmd) {
 	}
 
 	return true, m, nil
+}
+
+func (m *Model) backToPane(msg tea.KeyPressMsg) bool {
+	if !m.agentOpen || m.agent == nil || !key.Matches(msg, m.keys.SwitchPane) {
+		return false
+	}
+
+	m.agentView.away = false
+
+	return true
 }
 
 // startsChord opens the pending-key state for every chord the screen has,
@@ -4279,8 +4293,12 @@ func (m *Model) blockEnd() int {
 // when one is running.
 func (m *Model) viewHeight() int {
 	child := 0
-	if m.pane != nil || (m.agentOpen && m.agent != nil) {
+
+	switch {
+	case m.pane != nil:
 		child = m.paneHeight() + 1
+	case m.agentOpen && m.agent != nil:
+		child = m.awayRows()
 	}
 
 	return max(1, m.height-headerRows-child-m.footerHeight())

@@ -45,6 +45,10 @@ func (m *Model) render() string {
 			minWidth, minHeight, m.width+pageSides*m.padX, m.height+m.padY)
 	}
 
+	if m.agentFocused() {
+		return marginate(strings.Join(m.agentFrame(), "\n"), m.padX, m.padY)
+	}
+
 	var body []string
 	switch {
 	case m.building:
@@ -77,7 +81,7 @@ func (m *Model) render() string {
 	if m.pane != nil {
 		out = append(out, m.paneLines()...)
 	} else if m.agentOpen && m.agent != nil {
-		out = append(out, m.agentLines()...)
+		out = append(out, m.agentPane(m.awayRows(), false)...)
 	}
 
 	return marginate(strings.Join(append(out, m.footOrIcons()...), "\n"), m.padX, m.padY)
