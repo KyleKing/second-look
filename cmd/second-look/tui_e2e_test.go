@@ -80,7 +80,11 @@ var defaultSize = size{ptyCols, ptyRows}
 
 var ansi = regexp.MustCompile(`\x1b\[[0-9;?]*[a-zA-Z]`)
 
-func plain(s string) string { return ansi.ReplaceAllString(s, "") }
+// half is a sequence the pty has delivered only the start of. Counting it would
+// put a mark past the text drawn after it once the rest arrives and it strips.
+var half = regexp.MustCompile(`\x1b(\[[0-9;?]*)?$`)
+
+func plain(s string) string { return half.ReplaceAllString(ansi.ReplaceAllString(s, ""), "") }
 
 // screen is a pty running the binary, with everything it has written so far.
 type screen struct {
