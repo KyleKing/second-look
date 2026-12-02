@@ -41,7 +41,7 @@ const (
 	// A stacked list keeps at least minList rows and at most half the body.
 	minList  = 4
 	half     = 2
-	modeCols = 6
+	modeCols = 15
 	fileCols = 9
 	lineCols = 12
 	// A chapter row's read strip is at most stripCols cells and gives way to
@@ -396,7 +396,7 @@ func (m *Model) outlineRow(size sizes, c plan.Chapter, w, jw int, lit bool) stri
 		lines = humanize.Count(added+removed) + " folded"
 	}
 
-	facts := pad(string(c.Mode), modeCols) + right(plural(len(refPaths(c.Hunks)), fileNoun), fileCols) +
+	facts := right(m.chapterTail(c), modeCols) + right(plural(len(refPaths(c.Hunks)), fileNoun), fileCols) +
 		right(lines, lineCols)
 	read := m.readAll(c.Hunks)
 	sw := stripWidth(w, jw)
@@ -519,7 +519,7 @@ func (m *Model) chapterDetail(size sizes, at, w, jw int) []string {
 		}
 	}
 
-	out = append(out, " "+m.section(fmt.Sprintf("Chapter %d of %d", at+1, len(m.plan.Chapters)), string(c.Mode), room))
+	out = append(out, " "+m.section(fmt.Sprintf("Chapter %d of %d · %s read", at+1, len(m.plan.Chapters), m.chapterTail(c)), "", room))
 	add(c.Source.Glyph()+" "+c.Name, m.styles.file.Render)
 
 	if c.Why != "" {

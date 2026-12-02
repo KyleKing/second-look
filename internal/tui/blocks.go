@@ -101,6 +101,8 @@ type folded struct {
 	blocks map[blockAt]bool
 	// members is a shape's file opened under its row, which starts as the row alone.
 	members map[string]bool
+	// chapters is a chapter closed to its heading, which hides every file in it.
+	chapters map[string]bool
 }
 
 func newFolded() folded {
@@ -108,7 +110,7 @@ func newFolded() folded {
 		notes: folds{}, turns: map[int]bool{}, hunks: map[hunkAt]bool{},
 		skips: map[anchor]bool{}, files: map[string]bool{},
 		gone: map[goneAt]bool{}, blocks: map[blockAt]bool{},
-		threads: map[int]bool{}, members: map[string]bool{},
+		threads: map[int]bool{}, members: map[string]bool{}, chapters: map[string]bool{},
 	}
 }
 

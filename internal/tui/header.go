@@ -2,7 +2,10 @@ package tui
 
 import (
 	"fmt"
+	"slices"
 	"strings"
+
+	"charm.land/lipgloss/v2"
 
 	"github.com/kyleking/aragonite/tui/glyph"
 
@@ -13,53 +16,102 @@ import (
 
 const headerRows = 2
 
-const titleFloor = 24
-
-const (
-	rankKept = iota
-	rankProblem
-	rankJudge
-	rankAgent
-	rankRead
-	rankAuthor
-	rankLabels
-)
-
-type fact struct {
-	text string
-	rank int
+// headParts is the line's pieces in the order they are drawn: what needs the
+// reader, who wrote it, the title, and on the right what is wrong and where the
+// cursor is. The labels go before the title is cut, and the title before the
+// problems, the last of which goes first.
+type headParts struct {
+	needs  []string
+	author string
+	labels string
+	title  string
+	wrong  []string
+	kept   []string
 }
 
-// title is the review's name and title, then only what needs the reader: who
-// wrote it, what to judge, an agent waiting, how far the reading has got, and
-// anything wrong. The counts of what the review holds are on the i page.
-func (m *Model) title() string {
-	name := m.styles.title.Render(m.name())
-	facts := m.facts()
-	about := glyph.Settle(m.about.Title)
+func (m *Model) headParts() headParts {
+	h := headParts{author: m.about.Author, labels: labels.Tags(m.about.Labels), title: glyph.Settle(m.about.Title)}
 
-	for limit := rankLabels; ; limit-- {
-		right := joinFacts(facts, limit)
-		room := m.width - textWidth(m.name()) - textWidth(right) - indent - 1
-		want := min(textWidth(about), titleFloor)
-		if limit == rankLabels {
-			want = textWidth(about)
+	for _, w := range []string{m.agentAsks(), m.judgeWord(), m.readCount()} {
+		if w != "" {
+			h.needs = append(h.needs, w)
 		}
-
-		// A problem outranks the title, so the title gives way before a problem is dropped.
-		if limit > rankProblem && room < want {
-			continue
-		}
-
-		left := name
-		if room >= len(shortestTitle) && about != "" {
-			left += "  " + m.styles.body.Render(cut(about, room))
-		}
-
-		gap := max(1, m.width-textWidth(left)-textWidth(right))
-
-		return cut(left+strings.Repeat(" ", gap)+m.styles.subtitle.Render(right), m.width)
 	}
+
+	if m.newHead != "" {
+		h.kept = append(h.kept, m.styles.warn.Render("head moved to "+short(m.newHead)))
+	}
+
+	if m.verifying {
+		h.wrong = append(h.wrong, m.styles.note.Render("checking head…"))
+	}
+
+	for _, w := range []string{m.treeWord(), m.troubleWord(), m.planWord()} {
+		if w != "" {
+			h.wrong = append(h.wrong, m.styles.warn.Render(w))
+		}
+	}
+
+	h.kept = append(h.kept, m.position())
+
+	return h
+}
+
+// title is the header line. While the agent pane holds focus everything but
+// what needs the reader is faded, so the asks stay findable.
+func (m *Model) title() string { return m.headLine(false) }
+
+func (m *Model) headLine(quiet bool) string {
+	h := m.headParts()
+	paint := func(st lipgloss.Style) lipgloss.Style {
+		if quiet {
+			return m.styles.behind
+		}
+
+		return st
+	}
+
+	needs := strings.Join(h.needs, headerGap)
+
+	lead := []string{paint(m.styles.title).Render(m.name())}
+	if needs != "" {
+		lead = append(lead, needs)
+	}
+
+	if h.author != "" {
+		lead = append(lead, paint(m.styles.subtitle).Render(h.author))
+	}
+
+	base := strings.Join(lead, headerGap)
+	if h.labels != "" {
+		with := base + headerGap + paint(m.styles.subtitle).Render(h.labels)
+		if m.headRoom(with, h.wrong, h.kept) >= textWidth(h.title) {
+			base = with
+		}
+	}
+
+	wrong := h.wrong
+	for len(wrong) > 0 && m.headRoom(base, wrong, h.kept) < 0 {
+		wrong = wrong[:len(wrong)-1]
+	}
+
+	right := strings.Join(append(slices.Clone(wrong), h.kept...), headerGap)
+	left := base
+
+	if room := m.headRoom(base, wrong, h.kept); room >= len(shortestTitle) && h.title != "" {
+		left += headerGap + paint(m.styles.body).Render(cut(h.title, room))
+	}
+
+	gap := max(1, m.width-textWidth(left)-textWidth(right))
+
+	return cut(left+strings.Repeat(" ", gap)+paint(m.styles.subtitle).Render(right), m.width)
+}
+
+// headRoom is the cells left for the title between left and the right side.
+func (m *Model) headRoom(left string, wrong, kept []string) int {
+	right := strings.Join(append(slices.Clone(wrong), kept...), headerGap)
+
+	return m.width - textWidth(left) - textWidth(right) - len(headerGap) - 1
 }
 
 const shortestTitle = "        "
@@ -68,60 +120,15 @@ const shortestTitle = "        "
 // every pair made five facts read as one run-on line.
 const headerGap = "   "
 
-func joinFacts(facts []fact, limit int) string {
-	var out []string
-
-	for _, f := range facts {
-		if f.rank <= limit {
-			out = append(out, f.text)
-		}
+// planWord is what the header says when the reading plan could not place
+// something, which the i page lists.
+func (m *Model) planWord() string {
+	n := len(m.plan.Problems)
+	if n == 0 {
+		return ""
 	}
 
-	return strings.Join(out, headerGap)
-}
-
-func (m *Model) facts() []fact {
-	var out []fact
-
-	add := func(rank int, text string) {
-		if text != "" {
-			out = append(out, fact{text: text, rank: rank})
-		}
-	}
-
-	add(rankAuthor, m.about.Author)
-	add(rankLabels, labels.Tags(m.about.Labels))
-	add(rankJudge, m.judgeWord())
-	if m.agent != nil && m.agentDead == nil && m.agent.Pending() != nil {
-		add(rankProblem, m.agentAsks())
-	} else {
-		add(rankAgent, m.agentAsks())
-	}
-	add(rankRead, m.readCount())
-
-	if m.newHead != "" {
-		add(rankKept, "head moved to "+short(m.newHead))
-	}
-
-	if word := m.treeWord(); word != "" {
-		add(rankKept, m.styles.warn.Render(word))
-	}
-
-	if m.verifying {
-		add(rankProblem, m.styles.note.Render("checking head…"))
-	}
-
-	if word := m.troubleWord(); word != "" {
-		add(rankProblem, m.styles.warn.Render(word))
-	}
-
-	if n := len(m.plan.Problems); n > 0 {
-		add(rankProblem, m.styles.warn.Render(plural(n, "plan problem")+", i says"))
-	}
-
-	add(rankKept, m.position())
-
-	return out
+	return fmt.Sprintf("plan: %s · i", plural(n, "issue"))
 }
 
 // agentAsks is the agent's state where it waits on the reader (blocked, asking,

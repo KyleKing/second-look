@@ -137,14 +137,20 @@ func (m *Model) cardLine(r row, width int) string {
 	case roleBody:
 	}
 
-	content := m.spanText(r, m.bodyFace(r), cols, m.on)
+	ground := m.on
+	if r.current {
+		ground = func(s lipgloss.Style) lipgloss.Style { return s.Background(m.styles.row.GetBackground()) }
+	}
+
+	content := m.spanText(r, m.bodyFace(r), cols, ground)
 	if r.lit != nil {
 		content = cut(m.pastedCode(r), cols)
 	}
 
 	side := m.on(edge).Render("│")
+	pad := func(n int) string { return ground(lipgloss.NewStyle()).Render(strings.Repeat(" ", max(0, n))) }
 
-	return lead + side + m.filler(1) + content + m.filler(cols-textWidth(content)+1) + side
+	return lead + side + pad(1) + content + pad(cols-textWidth(content)+1) + side
 }
 
 func (m *Model) topEdge(r row, edge lipgloss.Style, width int) string {
@@ -281,7 +287,7 @@ func (m *Model) bodyFace(r row) lipgloss.Style {
 func (m *Model) cardEdge(r row) lipgloss.Style {
 	switch {
 	case m.cursorIn(r):
-		return m.styles.selected
+		return m.styles.selected.Bold(true)
 	case r.kind != rowThread && r.comment >= 0 && r.comment < len(m.review.Comments) &&
 		agentOrigin(m.review.Comments[r.comment].Origin):
 		return m.styles.agentEdge
@@ -305,7 +311,7 @@ func cardOf(r row) (blockKey, bool) {
 	switch {
 	case r.role == 0:
 		return blockKey{}, false
-	case r.kind == rowThread:
+	case r.kind == rowThread, r.inThread:
 		return blockKey{rowThread, r.thread}, true
 	case r.kind == rowPeek:
 		return blockKey{rowPeek, 0}, true

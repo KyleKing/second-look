@@ -1240,7 +1240,7 @@ diff --git a/internal/rate/rate.go b/internal/rate/rate.go
 		t.Errorf("the lockfile is drawn before the code:\n%s", frame)
 	}
 
-	if !strings.Contains(frame, "▸ ⇢ generated  1 file · 1 hunk") {
+	if !strings.Contains(frame, "▾ ⇢ generated  1 file · 1 hunk") || !strings.Contains(frame, "▸ uv.lock  1 hunk") {
 		t.Errorf("the generated group does not say what it is:\n%s", frame)
 	}
 
@@ -1279,9 +1279,9 @@ func TestZaOpensAGeneratedFile(t *testing.T) {
 	}
 }
 
-// A lockfile card, a folded generated chapter, and a shape each stand in for
-// hunks, and every one says so on its heading: za there shows the lines and,
-// pressed again, puts the summary back.
+// A lockfile card and a folded generated file stand in for hunks and say so on
+// their heading, and a chapter heading closes the chapter: za there shows what
+// was held back and, pressed again, puts it away.
 func TestZaOnASummaryTogglesItsRawHunks(t *testing.T) {
 	t.Parallel()
 
@@ -1300,15 +1300,15 @@ diff --git a/internal/rate/rate.go b/internal/rate/rate.go
 `
 
 	cases := []struct {
-		name, heading, raw string
-		model              func(*testing.T) *tui.Model
+		name, heading, hint, raw string
+		model                    func(*testing.T) *tui.Model
 	}{
-		{"lockfile card", "go.sum  3 dependencies", "h1:", func(t *testing.T) *tui.Model {
+		{"lockfile card", "go.sum  3 dependencies", "za raw", "h1:", func(t *testing.T) *tui.Model {
 			t.Helper()
 
 			return lockfileWith(t, nil)
 		}},
-		{"generated chapter", "generated  1 file", `version = "1.`, func(t *testing.T) *tui.Model {
+		{"generated file", "uv.lock  1 hunk", "za open", `version = "1.`, func(t *testing.T) *tui.Model {
 			t.Helper()
 
 			m, _, _ := fixtureWith(t, generated)
@@ -1316,7 +1316,7 @@ diff --git a/internal/rate/rate.go b/internal/rate/rate.go
 
 			return m
 		}},
-		{"shape", "the same edit in 6 files", "cards/CardB.tsx  +1 -1", shaped},
+		{"shape", "the same edit in 6 files", "za fold", "Files · 6 in cards/", shaped},
 	}
 
 	for _, tc := range cases {
@@ -1327,8 +1327,16 @@ diff --git a/internal/rate/rate.go b/internal/rate/rate.go
 			m.Update(tea.WindowSizeMsg{Width: 140, Height: 60})
 			onto(t, m, tc.heading)
 
-			if frame := plain(m.Frame()); !strings.Contains(frame, "za raw") || strings.Contains(frame, tc.raw) {
-				t.Fatalf("the summary does not say how to see the lines:\n%s", frame)
+			if frame := plain(m.Frame()); !strings.Contains(frame, tc.hint) {
+				t.Fatalf("the heading does not say what za does:\n%s", frame)
+			}
+
+			if tc.hint == "za fold" {
+				go2(t, m, 'z', 'a')
+
+				if frame := plain(m.Frame()); strings.Contains(frame, tc.raw) {
+					t.Fatalf("za left the chapter open:\n%s", frame)
+				}
 			}
 
 			go2(t, m, 'z', 'a')
@@ -1534,14 +1542,14 @@ diff --git a/db/001.sql b/db/001.sql
 		t.Errorf("the rule did not fold the migration into a chapter of its own:\n%s", frame)
 	}
 
-	if !strings.Contains(head[1], "1 plan problem") {
+	if !strings.Contains(head[1], "plan: 1 issue") {
 		t.Errorf("the header does not count what the plan could not place:\n%s", frame)
 	}
 
 	// At the narrowest frame the title gives way before the problem does.
 	m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
 
-	if got := plain(m.Frame()); !strings.Contains(strings.SplitN(got, "\n", 3)[1], "1 plan problem") {
+	if got := plain(m.Frame()); !strings.Contains(strings.SplitN(got, "\n", 3)[1], "plan: 1 issue") {
 		t.Errorf("an 80-column header drops the plan's problem:\n%s", got)
 	}
 }
@@ -1620,7 +1628,7 @@ func TestAFoldedHeadingRecedes(t *testing.T) {
 
 	after := ansi.FindAllString(styledLine(t, m, parsed), -1)
 
-	if !strings.Contains(plain(styledLine(t, m, parsed)), "za raw") {
+	if !strings.Contains(plain(styledLine(t, m, parsed)), "▸ "+parsed) {
 		t.Fatalf("zM did not fold the file:\n%s", plain(m.Frame()))
 	}
 
@@ -3106,7 +3114,7 @@ func TestZFoldsAFileAHunkANoteAndTheWholeReview(t *testing.T) {
 
 	go2(t, m, 'z', 'i')
 
-	if got := plain(m.Frame()); !strings.Contains(got, "1 hunk  za raw") {
+	if got := plain(m.Frame()); !strings.Contains(got, "▸ "+parsed+"  1 hunk") {
 		t.Fatalf("zi did not fold it all again:\n%s", got)
 	}
 
@@ -3116,7 +3124,7 @@ func TestZFoldsAFileAHunkANoteAndTheWholeReview(t *testing.T) {
 	go2(t, m, 'z', 'a')
 
 	frame := plain(m.Frame())
-	if !strings.Contains(frame, "1 hunk · 1 comment  za raw") || strings.Contains(frame, "lines, err := split(r)") {
+	if !strings.Contains(frame, "1 hunk · 1 comment  za open") || strings.Contains(frame, "lines, err := split(r)") {
 		t.Fatalf("za on the file name did not fold it:\n%s", frame)
 	}
 

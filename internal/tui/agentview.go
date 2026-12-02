@@ -11,7 +11,6 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/kyleking/aragonite/tui/glyph"
 	"github.com/kyleking/aragonite/tui/keyhint"
 
 	"github.com/kyleking/second-look/internal/acp"
@@ -641,18 +640,7 @@ func (m *Model) transcriptRows(focused bool) drawn {
 	return drawn{rows: rows, starts: starts, ends: ends, sel: sel}
 }
 
-func (m *Model) quietTitle() string {
-	parts := []string{m.name()}
-	if t := glyph.Settle(m.about.Title); t != "" {
-		parts = append(parts, t)
-	}
-
-	if m.about.Author != "" {
-		parts = append(parts, m.about.Author)
-	}
-
-	return m.styles.behind.Render(cut(strings.Join(parts, "  "), m.width))
-}
+func (m *Model) quietTitle() string { return m.headLine(true) }
 
 func (m *Model) peekLines(n int) []string {
 	out := make([]string, 0, n)

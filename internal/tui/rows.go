@@ -211,6 +211,12 @@ func build(r *artifact.Review, d *diff.Diff, ts []threads.Thread, lay layout) sc
 			s.rows = append(s.rows, lay.stopNotes(g)...)
 		}
 
+		if g.stop == 0 && lay.fold.chapters[g.name] {
+			s.claimGroup(g, ctx)
+
+			continue
+		}
+
 		if p := lay.patternOf(g); p != nil {
 			s.rows = s.appendShape(s.rows, p, ctx)
 
@@ -248,9 +254,10 @@ func (s screen) appendFile(dst []row, f *diff.File, at part, c fileCtx) []row {
 		append(pathSpans(p, c.icons), muted(c.lay.partWord(p, c.split[at.path])+sizeWord(f, at.hunks)))...)
 
 	if c.lay.shut(p) {
-		return append(dst, foldedFile(f, head, c)...)
+		return append(dst, foldedFile(f, head, at, c)...)
 	}
 
+	head.toggle = toggleOpen
 	rows := slices.Grow(dst, len(f.Lines)+1)
 	rows = append(rows, head)
 	rows = append(rows, fileNotes(f, p)...)
@@ -527,10 +534,15 @@ func hunkRow(d *diff.Diff, lay layout, at hunkAt, span [2]int) (*row, bool) {
 
 	// The row stays whatever it has to say, being what ]h and ]u walk and what
 	// carries the read mark.
-	return &row{
+	r := row{
 		kind: rowHunk, comment: noComment, path: at.Path, hunk: at.Hunk,
 		text: strings.TrimPrefix(hunkContext(hunkHeader(d, at.Hunk)), "  "),
-	}, false
+	}
+	if at.Hunk > 0 {
+		r.toggle = toggleOpen
+	}
+
+	return &r, false
 }
 
 // hunkContext is the declaration git named after a hunk's line numbers, which
@@ -1057,4 +1069,17 @@ func live(r *artifact.Review, on []int) ([]int, []int) {
 	}
 
 	return out, skipped
+}
+
+// claimGroup marks the comments on a closed chapter's lines as placed, so
+// they stay under the chapter rather than falling to the end of the review.
+func (s screen) claimGroup(g planGroup, c fileCtx) {
+	for _, at := range g.parts {
+		f := &c.d.Files[at.file]
+		for _, l := range f.Lines {
+			if at.hunks == nil || at.hunks[l.Hunk] {
+				claim(c.byLine, c.placed, at.path, l)
+			}
+		}
+	}
 }

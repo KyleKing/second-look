@@ -1,11 +1,11 @@
 
-  jj-diff#42                                                                                                      read 0 of 7 hunks     2%
+  jj-diff#42   read 0 of 7 hunks                                                                                                        2%
   same edit ×6 ───●────────────────────────────────────────────────────────────────────────────────────────────────────  (root) ────────  
                                                                                                                                          ┃
-  ▌▸ ⇢ the same edit in 6 files  6 files · 6 hunks · shape  za raw                                                                       ┃
+  ▌▾ ⇢ the same edit in 6 files  6 files · 6 hunks · shape  za fold                                                                      ┃
        Shape · 6 files · cards/CardA.tsx                                                                                                 ┃
-       cards/CardA.tsx  +1 -1                                                                                                            ┃
-         export function CardA() { ──────────────────────────────────────────────────────────────────────────────────────────────────────┃
+       ▾ cards/CardA.tsx  +1 -1                                                                                                          ┃
+         ▾ export function CardA() { ────────────────────────────────────────────────────────────────────────────────────────────────────┃
      3 -   const id = useSuspenseVendor(data => data.id)                                                                                 ┃
      3 +   const id = useVendorId()                                                                                                      ┃
      4     return <CardABody id={id} />                                                                                                  ┃
@@ -24,17 +24,17 @@
        ○ cards/CardG.tsx · named like them                                                                                               ┃
                                                                                                                                          ┃
        Beyond the shape                                                                                                                  ┃
-       cards/CardE.tsx  +2 -1                                                                                                            ┃
-         export function CardE() { ──────────────────────────────────────────────────────────────────────────────────────────────────────┃
+       ▾ cards/CardE.tsx  +2 -1                                                                                                          ┃
+         ▾ export function CardE() { ────────────────────────────────────────────────────────────────────────────────────────────────────┃
      3 -   const id = useSuspenseVendor(data => data.id)                                                                                 ┃
      3 +   const id = useVendorId()                                                                                                      ┃
      4 +   const limit = 4                                                                                                               ┃
      5     return <CardEBody id={id} />                                                                                                  ┃
-       cards/CardF.tsx  +2 -1                                                                                                            ┃
-         export function CardF() { ──────────────────────────────────────────────────────────────────────────────────────────────────────┃
+       ▾ cards/CardF.tsx  +2 -1                                                                                                          ┃
+         ▾ export function CardF() { ────────────────────────────────────────────────────────────────────────────────────────────────────┃
      3 -   const id = useSuspenseVendor(data => data.id)                                                                                 ┃
      3 +   const id = useVendorId()                                                                                                      │
      4 +   const limit = 5                                                                                                               │
      5     return <CardFBody id={id} />                                                                                                  │
                                                                                                                                          ▍
-   ▸ next  4 hunks not yet read · ]u next unread  za open   ? help
+   ▸ next  4 hunks not yet read · ]u next unread  ] go to   ? help

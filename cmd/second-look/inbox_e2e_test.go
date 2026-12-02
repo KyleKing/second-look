@@ -252,7 +252,7 @@ func TestInboxScreenOpensAReviewWithNoClone(t *testing.T) {
 	sc.press("/aragonite#100")
 	sc.press("\r")
 	sc.press("\r")
-	sc.await("no clone")
+	sc.await("no local clone")
 	// The review reads its commits behind its first frame, so leaving on that
 	// frame can strand the read; the queue's own searches are long answered.
 	sc.awaitRecorded(s, cassette)

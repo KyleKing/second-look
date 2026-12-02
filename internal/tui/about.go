@@ -136,6 +136,38 @@ func (m *Model) planText(room int) []string {
 		}
 	}
 
+	return append(out, m.troubleText(room)...)
+}
+
+// troubleText spells out what the header and footer only name: where the
+// clone stands and why the shared read marks failed.
+func (m *Model) troubleText(room int) []string {
+	var notes []string
+
+	switch m.tree {
+	case TreeElsewhere:
+		notes = append(notes, "Your clone of this repository is on another commit. C moves it onto this head.")
+	case TreeNone:
+		notes = append(notes, "There is no local clone of this repository on this machine.")
+	case TreeOnHead:
+	}
+
+	if m.marksErr != nil {
+		notes = append(notes, "The read marks shared with jojo and jj-diff could not be read or written: "+
+			strings.Join(strings.Fields(m.marksErr.Error()), " "))
+	}
+
+	if len(notes) == 0 {
+		return nil
+	}
+
+	out := []string{"", " " + m.styles.head.Render("problems")}
+	for _, n := range notes {
+		for _, line := range wrap(n, room) {
+			out = append(out, "  "+m.styles.note.Render(line))
+		}
+	}
+
 	return out
 }
 

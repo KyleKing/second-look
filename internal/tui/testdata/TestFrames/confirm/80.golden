@@ -2,8 +2,8 @@
 jj-diff#42                                                           comment 1/3
 vcs ──────────────────●─────────────────────────────────────────────────────┊─  
                                                                                ┃
-     internal/vcs/diff.go  +2 -1                                               ┃
-       func Parse(r io.Reader) ([]Hunk, error) { ──────────────────────────────┃
+     ▾ internal/vcs/diff.go  +2 -1                                             ┃
+       ▾ func Parse(r io.Reader) ([]Hunk, error) { ────────────────────────────┃
   14       first := 1                                                          ┃
                                                                                ┃
 ▌      ╭─ ◐ draft · question ──────────────────────────────────── diff.go:14 ─╮┃
@@ -19,6 +19,6 @@ vcs ──────────────────●──────�
                                                                                │
   16 +     if err != nil {                                                     │
   17       last := 4                                                           │
-     internal/vcs/git.go                                                       │
-       func Head() string { ───────────────────────────────────────────────────│
+     ▾ internal/vcs/git.go                                                     │
+       ▾ func Head() string { ─────────────────────────────────────────────────│
 P  1 comment still draft · esc, then r marks it ready to post, x skips it

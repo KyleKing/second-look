@@ -196,6 +196,7 @@ type Model struct {
 	// shared is jojo's record of read hunks, kept in step on every save, and
 	// sharedReader looks for one behind the first frame.
 	shared       Sharer
+	marksErr     error
 	sharedReader SharedReader
 	browser      Opener
 	tree         Tree
@@ -2001,29 +2002,14 @@ func (m *Model) foldPart(r row, open bool) bool {
 	return true
 }
 
-// foldChapter makes a chapter draw its hunks or its summary. A shape's summary
-// is its exact members as rows, and anything else's is its folded files.
+// foldChapter closes a chapter to its heading or opens it onto its files,
+// each of which keeps its own fold.
 func (m *Model) foldChapter(r row, open bool) bool {
-	i := slices.IndexFunc(m.screen.groups, func(g planGroup) bool { return g.stop == 0 && g.name == r.path })
-	if i < 0 {
+	if !slices.ContainsFunc(m.screen.groups, func(g planGroup) bool { return g.stop == 0 && g.name == r.path }) {
 		return false
 	}
 
-	g := m.screen.groups[i]
-
-	if p := m.patternOf(g); p != nil {
-		for _, mem := range p.Members {
-			if mem.Exact() {
-				m.folded.members[mem.Path] = open
-			}
-		}
-
-		return true
-	}
-
-	for _, p := range g.parts {
-		m.openFile(p.path, open)
-	}
+	m.folded.chapters[r.path] = !open
 
 	return true
 }
@@ -2206,6 +2192,12 @@ func (m *Model) foldAll(open bool) {
 		for i := range m.threads {
 			m.folded.threads[i] = true
 		}
+
+		for _, r := range m.screen.rows {
+			if r.kind == rowGroup {
+				m.folded.chapters[r.path] = true
+			}
+		}
 	}
 
 	m.rebuild()
@@ -2217,7 +2209,7 @@ func foldedWord(open bool) string {
 		return "everything open"
 	}
 
-	return "folded to the file names"
+	return "folded to the chapters"
 }
 
 // expanded reports whether the block under the cursor is drawn in full. It is

@@ -70,43 +70,17 @@ func (g planGroup) headRow(lay layout) row {
 		return row{kind: rowStop, text: name, path: g.parts[0].path, comment: -1}
 	}
 
-	summary := lay.summarized(g)
+	shut := lay.fold.chapters[g.name]
+	verb, toggle := foldVerb, toggleOpen
 
-	var hints []chunk
-	if summary {
-		hints = append(hints, rawHint)
+	if shut {
+		verb, toggle = openVerb, toggleShut
 	}
 
-	head := spanned(row{kind: rowGroup, path: g.name, comment: -1}, headed(chunk{text: name}, g.words(), hints...)...)
-	head.folded = summary
-
-	if summary {
-		head.toggle = toggleShut
-	}
+	head := spanned(row{kind: rowGroup, path: g.name, comment: -1}, headed(chunk{text: name}, g.words(), hintSpan(foldKeys, verb))...)
+	head.folded, head.toggle = shut, toggle
 
 	return head
-}
-
-// rawHint is the key that turns a summary into the hunks it stands for.
-var rawHint = hintSpan("za", "raw")
-
-// digested reports whether a file is drawn as a digest in place of its hunks: a
-// folded file, which is a lockfile's dependencies where the format is readable
-// and a hunk count where it is not, or a shape's member standing as one row.
-// Every summary reads it, so za means the same thing on all of them.
-func (l layout) digested(g planGroup, path string) bool {
-	if p := l.patternOf(g); p != nil {
-		return slices.ContainsFunc(p.Members, func(m plan.Member) bool {
-			return m.Path == path && m.Exact() && !l.fold.members[path]
-		})
-	}
-
-	return l.shut(path)
-}
-
-// summarized reports whether any file of a chapter is drawn as a digest.
-func (l layout) summarized(g planGroup) bool {
-	return slices.ContainsFunc(g.parts, func(p part) bool { return l.digested(g, p.path) })
 }
 
 // groups is the plan's chapters, or the diff's own directories once O asks for

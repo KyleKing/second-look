@@ -20,25 +20,32 @@ func shutHead(head row, words []string, r *artifact.Review, ts []threads.Thread,
 		words = append(words, n)
 	}
 
-	head = spanned(head, headed(chunk{text: head.path}, words, append(hints, rawHint)...)...)
+	head = spanned(head, headed(chunk{text: head.path}, words, append(hints, hintSpan(foldKeys, openVerb))...)...)
 	head.folded, head.toggle = true, toggleShut
 
 	return head
 }
 
-// foldedFile is a file drawn as one row, plus whatever it can say without being
-// opened: the dependencies a lockfile changed where the format is readable, and
-// a hunk count where it is not.
-func foldedFile(f *diff.File, head row, c fileCtx) []row {
+// foldedFile is a file drawn as one row counting the hunks of this part, or a
+// lockfile whose format is readable drawn open as the dependencies it changed,
+// with za opening the lines themselves.
+func foldedFile(f *diff.File, head row, at part, c fileCtx) []row {
 	word, deps := lockRows(f, head.path, c.lay)
 
 	if word == "" {
-		head = shutHead(head, []string{plural(hunkCount(f), "hunk")}, c.r, c.ts)
+		n := hunkCount(f)
+		if at.hunks != nil {
+			n = len(at.hunks)
+		}
+
+		head = shutHead(head, []string{plural(n, "hunk")}, c.r, c.ts)
 	} else {
 		asking, ask := askedWords(f, c.lay.answered[head.path])
 		words := append([]string{word}, asking...)
 		words = append(words, versionedWords(c.lay.versioned[head.path])...)
 		head = shutHead(head, words, c.r, c.ts, ask...)
+		head.toggle = toggleOpen
+		head.spans[len(head.spans)-1].text = rawVerb
 	}
 
 	for _, ln := range f.Lines {

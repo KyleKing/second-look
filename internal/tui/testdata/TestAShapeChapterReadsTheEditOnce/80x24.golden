@@ -1,11 +1,11 @@
 
-jj-diff#42                                              read 0 of 7 hunks     2%
+jj-diff#42   read 0 of 7 hunks                                                2%
 same edit ×6 ─●─────────────────────────────────────────────────  (root) ─────  
                                                                                ┃
-▌▸ ⇢ the same edit in 6 files  6 files · 6 hunks · shape  za raw               ┃
+▌▾ ⇢ the same edit in 6 files  6 files · 6 hunks · shape  za fold              ┃
      Shape · 6 files · cards/CardA.tsx                                         ┃
-     cards/CardA.tsx  +1 -1                                                    ┃
-       export function CardA() { ──────────────────────────────────────────────┃
+     ▾ cards/CardA.tsx  +1 -1                                                  ┃
+       ▾ export function CardA() { ────────────────────────────────────────────┃
    3 -   const id = useSuspenseVendor(data => data.id)                         ┃
    3 +   const id = useVendorId()                                              ┃
    4     return <CardABody id={id} />                                          ┃
@@ -21,4 +21,4 @@ same edit ×6 ─●────────────────────
      Not changed at head · 3 files like these                                  │
      ○ cards/RisksCard.tsx:4 · carries “const id = useSuspenseVendor(data => d…│
      ○ hooks/legacy.ts:9 · calls useSuspenseVendor                             ▍
- ▸ next  4 hunks not yet read · ]u next unread  za open   ? help
+ ▸ next  4 hunks not yet read · ]u next unread  ] go to   ? help

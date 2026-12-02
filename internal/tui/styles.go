@@ -239,7 +239,7 @@ func newStyles(l terminalLook, iconSetting string) styles {
 		rungs:       newLadder(p, accent(p)),
 		skin:        sk,
 		lanes:       newLaneFaces(p),
-		edge:        base.Foreground(p.Overlay2),
+		edge:        base.Foreground(p.Surface2),
 		agentEdge:   base.Foreground(p.Mauve),
 		fill:        ground(p.Surface0, theme.Surface),
 		cardNote:    base.Foreground(p.Subtext0).Italic(true),

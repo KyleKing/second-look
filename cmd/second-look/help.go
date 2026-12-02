@@ -159,11 +159,13 @@ NAMING A PULL REQUEST
       and CI, and bd deletes the branch after a confirm. gi is the card about
       the pull request, Y yanks path:line, and ctrl+l restages.
 
-      z folds what the cursor is on: a whole file from its name, one hunk from
-      anywhere inside it, and a comment's note from the comment. za inverts it,
-      zR opens everything, and zM folds to the file names, which is the outline
-      a long review is read from. A note over two lines starts folded, since it
-      carries the evidence for a comment rather than the comment.
+      z folds what the cursor is on: a chapter from its heading, a whole file
+      from its name, one hunk from anywhere inside it, and a comment's note from
+      the comment. A closed fold shows ▸ and hides everything under it, and an
+      open one shows ▾. za inverts it, zR opens everything, and zM folds to the
+      chapters, which is the outline a long review is read from. A note over two
+      lines starts folded, since it carries the evidence for a comment rather
+      than the comment.
 
       E edits a comment's local note, and ! hands the terminal to $SHELL in the
       repository and appends what the session printed to that note. Running the

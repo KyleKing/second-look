@@ -1,17 +1,17 @@
 
-  jj-diff#42                                                                                                                                                   ◆ 1 to judge   read 1 of 4 hunks     4%
+  jj-diff#42   ◆ 1 to judge   read 1 of 4 hunks                                                                                                                                                     4%
   ━━━━●━━━━━━━━━━━━━━━━━━━━━━━━━━━  ────────────────────────────────  ──────────────────────────────────────────────────────────────  ──────────────────────────────────────────────────────────────  
    Stops  1 of 1               │ 
    ▌ 1 Every save takes the l… │▌◆ stop 1 of 1 · the core decision                                                                                                                                    
                                │    Every save takes the lock before it writes.
    Chapters  4                 │    → The route waits on it, with no timeout.
-     ◆ the lock's caller   0/1 │   ✓ core/lock.go  +1 -0                                                                                                                                              
+     ◆ the lock's caller   0/1 │   ✓ ▾ core/lock.go  +1 -0                                                                                                                                            
      ◆ api                 0/1 │   4   func save() {                                                                                                                                                  
    ▌ ◆ core                1/1 │   5 +     lock()                                                                                                                                                     
-     § gen            fold 0/1 │   6       write()                                                                                                                                                    
+     § gen          folded 0/1 │   6       write()                                                                                                                                                    
                                │ 
-   by symbol and directory     │ ◆ the lock's caller  1 file · 1 hunk
-   p plain  I outline          │     api/route.go  1 more part · 0/2 read  +1 -0                                                                                                                      
+   by symbol and directory     │ ▾ ◆ the lock's caller  1 file · 1 hunk
+   p plain  I outline          │     ▾ api/route.go  1 more part · 0/2 read  +1 -0                                                                                                                    
                                │  10   func call() {                                                                                                                                                  
                                │  11 +     waitLock()                                                                                                                                                 
                                │       ╭─ ⤷ @watch-doggo · unresolved · 1 comment ────────────────────────────────── route.go:11 ─╮
@@ -20,12 +20,12 @@
                                │ 
                                │  12       done()                                                                                                                                                     
                                │ 
-                               │ ◆ api  1 file · 1 hunk
-                               │     api/route.go  1 more part · 0/2 read  +1 -1                                                                                                                      
+                               │ ▾ ◆ api  1 file · 1 hunk
+                               │     ▾ api/route.go  1 more part · 0/2 read  +1 -1                                                                                                                    
                                │   1   func route() {                                                                                                                                                 
                                │   2 +     serve(12)                                                                                                                                                  
                                │ 
-                               │ ▸ § gen  1 file · 1 hunk
+                               │ ▾ § gen  1 file · 1 hunk
                                │     ▸ gen/client.go  1 hunk ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
                                │
                                │

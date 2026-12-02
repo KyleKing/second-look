@@ -113,6 +113,10 @@ func (m *Model) spanFace(f spanFace, base lipgloss.Style, dim bool) lipgloss.Sty
 func (m *Model) spanLine(r row, lead string, base lipgloss.Style, width int, dim bool) string {
 	var b strings.Builder
 
+	if r.toggle == toggleShut {
+		base, dim = m.styles.behind, true
+	}
+
 	// A file's heading sits on a band the frame's width rather than ending in a
 	// rule, so files separate by depth and the name is the brightest thing on it.
 	band := r.kind == rowFile && !dim
@@ -274,6 +278,10 @@ func fitted(spans []chunk, room int) []chunk {
 func (m *Model) spanText(r row, face lipgloss.Style, width int, ground func(lipgloss.Style) lipgloss.Style) string {
 	if r.toggle != 0 && len(r.spans) == 0 {
 		r = spanned(r, chunk{text: r.text})
+	}
+
+	if r.toggle == toggleShut {
+		face = m.styles.behind
 	}
 
 	if len(r.spans) == 0 {

@@ -68,7 +68,7 @@ func TestFoldedGeneratedFiles(t *testing.T) {
 		{
 			name:   "a format nothing here reads keeps counting hunks",
 			patch:  minifiedPatch,
-			want:   []string{"1 hunk  za raw"},
+			want:   []string{"1 hunk"},
 			unwant: []string{"var a=1"},
 		},
 	}

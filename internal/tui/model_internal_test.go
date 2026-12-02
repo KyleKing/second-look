@@ -450,19 +450,13 @@ func checkTheHeaderSaysWhereTheTreeIs(t *testing.T) {
 	t.Helper()
 
 	m := model(t, onePatch, nil)
+	m.width = 160
 
-	for tree, want := range map[Tree]string{TreeOnHead: "", TreeElsewhere: "off head", TreeNone: "no clone"} {
+	for tree, want := range map[Tree]string{TreeElsewhere: "clone on another commit", TreeNone: "no local clone"} {
 		m.tree = tree
 
-		found := ""
-		for _, f := range m.facts() {
-			if strings.Contains(f.text, "off head") || strings.Contains(f.text, "no clone") {
-				found = xansi.Strip(f.text)
-			}
-		}
-
-		if found != want {
-			t.Errorf("tree %v says %q, want %q", tree, found, want)
+		if got := xansi.Strip(m.title()); !strings.Contains(got, want) {
+			t.Errorf("tree %v drew %q, want %q in it", tree, got, want)
 		}
 	}
 }

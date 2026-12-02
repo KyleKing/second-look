@@ -67,7 +67,7 @@ func (m *Model) applyShared(msg sharedMsg) {
 	}
 
 	if msg.err != nil {
-		m.say("reading the read marks jojo and jj-diff share: "+msg.err.Error(), true)
+		m.marksFailed(msg.err)
 
 		return
 	}
@@ -89,7 +89,7 @@ func (m *Model) takeShared(s Sharer) int {
 
 	switch {
 	case err != nil:
-		m.say("reading the read marks jojo and jj-diff share: "+err.Error(), true)
+		m.marksFailed(err)
 	case n > 0:
 		m.say(humanize.Plural(n, "hunk")+" already read in jojo or jj-diff", false)
 	}
@@ -136,8 +136,17 @@ func (m *Model) reimport(exported error) {
 
 	switch {
 	case exported != nil:
-		m.say("writing the read marks jojo and jj-diff share: "+exported.Error(), true)
+		m.marksFailed(exported)
 	case err != nil:
-		m.say("reading the read marks jojo and jj-diff share: "+err.Error(), true)
+		m.marksFailed(err)
 	}
+}
+
+// marksUnavailable is the footer's line when the shared read marks cannot be
+// read; the error itself can run to several lines, so the i page carries it.
+const marksUnavailable = "shared read marks unavailable: jj failed · i details"
+
+func (m *Model) marksFailed(err error) {
+	m.marksErr = err
+	m.say(marksUnavailable, true)
 }

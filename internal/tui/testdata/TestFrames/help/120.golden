@@ -2,8 +2,8 @@
   jj-diff#42                                                                                                 file   4%
   vcs ●───────────────────────────────────────────────────────────────────────────────────────────────────────────┊─  
                                                        ╭─ keys · 118 of 118 ─────────────────────────────────────────╮
-  ▌    internal/vcs/diff.go  +2 -1                     │ a key explains itself · / filters                           │
-         func Parse(r io.Reader) ([]Hunk, error) { ────│ ── moving ───────────────────────────────────────────────── │
+  ▌    ▾ internal/vcs/diff.go  +2 -1                   │ a key explains itself · / filters                           │
+         ▾ func Parse(r io.Reader) ([]Hunk, error) { ──│ ── moving ───────────────────────────────────────────────── │
     14       first := 1                                │ ▌ j/k        a line                                         │
                                                        │   ctrl+d/u   half a page                                    │
          ╭─ ◐ draft · question ────────────────────────│   ctrl+e/y   scroll a line                                  │
@@ -19,6 +19,6 @@
                                                        │ tab goes forward too once ctrl+o has left a place ahead     │
     16 +     if err != nil {                           │ tab in the prompt narrows a search to hunks not yet read    │
     17       last := 4                                 │                                                             │
-       internal/vcs/git.go                             │ enter run  / filter  ↑↓ move  esc back                      │
-         func Head() string { ─────────────────────────╰─────────────────────────────────────────────────────────────╯
+       ▾ internal/vcs/git.go                           │ enter run  / filter  ↑↓ move  esc back                      │
+         ▾ func Head() string { ───────────────────────╰─────────────────────────────────────────────────────────────╯
    icons  unicode (auto: no Nerd terminal detected) · set icons = "nerd" or ARAGONITE_ICONS=nerd

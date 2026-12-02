@@ -237,10 +237,7 @@ func (m *Model) railLines(h int) []string {
 		read, total := m.readOf(c.Hunks)
 		done := total > 0 && read == total
 
-		tail := fmt.Sprintf("%d/%d", read, total)
-		if c.Mode != plan.ModeRead {
-			tail = string(c.Mode) + " " + tail
-		}
+		tail := m.chapterTail(c)
 
 		name := c.Source.Glyph() + " " + fitName(c.Name, names, w-textWidth(tail)-railGap-glyphGap)
 		gap := strings.Repeat(" ", max(1, w-railGap-textWidth(name)-textWidth(tail)))
@@ -252,10 +249,6 @@ func (m *Model) railLines(h int) []string {
 
 	if basis, _, _ := strings.Cut(m.plan.Basis, ":"); basis != "" {
 		line(basis, m.styles.note.Render)
-	}
-
-	if n := len(m.plan.Problems); n > 0 {
-		line("▲ "+plural(n, "plan problem")+" · i", m.styles.warn.Render)
 	}
 
 	line(bareLine(m.styles, [][2]string{{keyOf(m.keys.Tour), "plain"}, {keyOf(m.keys.Outline), "outline"}}),
@@ -353,6 +346,26 @@ func (m *Model) readAll(refs []order.Ref) bool {
 	read, total := m.readOf(refs)
 
 	return total > 0 && read == total
+}
+
+// chapterTail is how far a chapter has been read, after how it is to be read
+// where that is anything but reading it.
+func (m *Model) chapterTail(c plan.Chapter) string {
+	read, total := m.readOf(c.Hunks)
+	tail := fmt.Sprintf("%d/%d", read, total)
+
+	if word := modeWords[c.Mode]; word != "" {
+		tail = word + " " + tail
+	}
+
+	return tail
+}
+
+var modeWords = map[plan.Mode]string{
+	plan.ModeFold:  "folded",
+	plan.ModeShape: "as shape",
+	plan.ModeSkim:  "to skim",
+	plan.ModeTable: "as table",
 }
 
 // readOf is how many of refs have been read, and how many there are.

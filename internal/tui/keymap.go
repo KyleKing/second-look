@@ -21,6 +21,7 @@ import (
 const (
 	foldVerb    = "fold"
 	openVerb    = "open"
+	rawVerb     = "raw"
 	quitWord    = "quit"
 	replyWord   = "reply"
 	editWord    = "edit"

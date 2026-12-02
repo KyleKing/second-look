@@ -173,9 +173,9 @@ func (m *Model) treeWord() string {
 	case TreeOnHead:
 		return ""
 	case TreeElsewhere:
-		return "off head"
+		return "clone on another commit"
 	case TreeNone:
-		return "no clone"
+		return "no local clone"
 	}
 
 	return ""
@@ -473,7 +473,7 @@ func (m *Model) rowHints() []keyhint.Hint {
 	case r.toggle == toggleShut:
 		return []keyhint.Hint{hint(fold, openVerb)}
 	case r.role != 0:
-		return nil
+		return m.cardHints(r)
 	case r.kind == rowThread:
 		return []keyhint.Hint{hint(keyOf(m.keys.Write), replyWord), hint(fold, foldVerb)}
 	case r.comment >= 0 && (r.kind == rowComment || r.kind == rowNote || r.kind == rowTurn):
@@ -490,6 +490,21 @@ func (m *Model) rowHints() []keyhint.Hint {
 	}
 
 	return []keyhint.Hint{hint("]", "go to")}
+}
+
+// cardHints are the keys a card's foot offers, for the footer while the cursor
+// is inside the card, so its verdict keys sit where the eye looks for keys.
+func (m *Model) cardHints(r row) []keyhint.Hint {
+	var out []keyhint.Hint
+
+	for _, k := range m.footKeys(r) {
+		if !k.hint.Off {
+			k.hint.Priority = shedLater
+			out = append(out, k.hint)
+		}
+	}
+
+	return out
 }
 
 // canWrite reports whether e has anything to write here, which is everything
