@@ -235,8 +235,9 @@ func requireStackDrawnBottomFirst(t *testing.T, stdout string) {
 		}
 	}
 
+	// 104 is partly read, so it is underway and carries its stack into that lane.
 	want := []string{
-		"to review/104@to review:kyleking/aragonite#104/1", "to review/105@to review:kyleking/aragonite#104/2",
+		"in progress/104@in progress:kyleking/aragonite#104/1", "in progress/105@to review:kyleking/aragonite#104/2",
 	}
 	if !slices.Equal(stacked, want) {
 		t.Errorf("the stack is %q, want %q", stacked, want)

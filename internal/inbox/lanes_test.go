@@ -233,7 +233,7 @@ func TestLanesDrawAStackWhereItsMostUrgentMemberIs(t *testing.T) {
 	}
 }
 
-// A request a staged review already holds comments for is underway rather than
+// A request whose staged review is started is underway rather than
 // new, while one only ever staged stays a request.
 func TestLanesSeparateAReviewUnderway(t *testing.T) {
 	t.Parallel()
@@ -253,7 +253,7 @@ func TestLanesSeparateAReviewUnderway(t *testing.T) {
 		"o/r#3": {Requested: []string{me}},
 	}
 	known := map[string]inbox.Known{
-		"o/r#1": {Reviewed: true, Draft: 2},
+		"o/r#1": {Reviewed: true, Started: true},
 		"o/r#2": {Reviewed: true},
 	}
 

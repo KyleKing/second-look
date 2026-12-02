@@ -356,8 +356,8 @@ func feeds(l Lane) Source {
 }
 
 // Lanes sorts what the searches found into the six lanes, each ranked by order.
-// A row yours to review that a staged review already holds comments for draws
-// in progress rather than under the new asks.
+// A row yours to review whose staged review is started draws in progress rather
+// than under the new asks.
 // Each row's Judgement is recorded in known, which is what order reads.
 //
 // A lane is pending while any search feeding it is, and carries the first
@@ -427,7 +427,7 @@ func record(p *PullRequest, via Source, facts map[string]Facts, c Context, known
 	j := Judge(p, via, f, c)
 
 	k := known[key]
-	if j.Lane == LaneReview && k.Holds() {
+	if j.Lane == LaneReview && k.Started {
 		j.Lane = LaneInProgress
 	}
 

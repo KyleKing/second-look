@@ -32,8 +32,8 @@ type Known struct {
 	Removed int `json:"removed,omitempty"`
 }
 
-// Holds reports whether the staged review carries any comments, which is what
-// sets a review underway apart from one only ever staged.
+// Holds reports whether the staged review carries comments waiting to post,
+// which a merge would strand.
 func (k Known) Holds() bool { return k.Ready+k.Draft+k.Replies > 0 }
 
 // WorthMeasuring is the bucket size at which every row's line counts are fetched.
