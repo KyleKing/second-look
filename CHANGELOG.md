@@ -1,3 +1,18 @@
+## v0.65.0 (2026-12-10)
+
+### Feat
+
+- **checks**: run slop-strata and detest on request into the review note
+- **later**: set a comment aside for a follow-up list that outlives the review
+- **retro**: compare staged comments with what posted across repositories
+- **artifact**: keep the first staged body of a comment
+
+### Refactor
+
+- apply the modernize fixes the updated template enables
+- **tui**: resume the terminal through aragonite's resume package
+- **artifact**: remove comment severity
+
 ## v0.64.0 (2026-12-10)
 
 ### Feat
