@@ -22,7 +22,7 @@ func (m *Model) markdownLines(text string, base lipgloss.Style, width int) []str
 	var out []string
 
 	fenced := false
-	for _, line := range strings.Split(text, "\n") {
+	for line := range strings.SplitSeq(text, "\n") {
 		trimmed := strings.TrimSpace(line)
 
 		switch {

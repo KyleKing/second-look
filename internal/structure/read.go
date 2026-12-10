@@ -2,6 +2,7 @@ package structure
 
 import (
 	"context"
+	"slices"
 	"strings"
 )
 
@@ -104,8 +105,7 @@ func analyze(before, after string, was, now []match) Reading {
 func without(src string, ms []match) string {
 	out := []byte(src)
 
-	for i := len(ms) - 1; i >= 0; i-- {
-		m := ms[i]
+	for _, m := range slices.Backward(ms) {
 		if m.Rule != ruleComment || m.Start < 0 || m.End > len(out) || m.Start > m.End {
 			continue
 		}

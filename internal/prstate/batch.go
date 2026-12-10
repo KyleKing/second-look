@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os/exec"
 	"slices"
 	"strconv"
@@ -78,24 +79,18 @@ func FetchAll(ctx context.Context, root string, refs []Ref) (map[Ref]State, erro
 	)
 
 	for _, chunk := range Split(refs) {
-		wg.Add(1)
-
-		go func() {
-			defer wg.Done()
-
+		wg.Go(func() {
 			got, err := fetchChunk(ctx, root, chunk)
 
 			mu.Lock()
 			defer mu.Unlock()
 
-			for ref, state := range got {
-				out[ref] = state
-			}
+			maps.Copy(out, got)
 
 			if err != nil && firstErr == nil {
 				firstErr = err
 			}
-		}()
+		})
 	}
 
 	wg.Wait()

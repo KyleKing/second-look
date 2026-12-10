@@ -227,7 +227,7 @@ func TestThePaletteFollowsTheTerminalsColors(t *testing.T) {
 	m.Update(tea.ColorProfileMsg{Profile: colorprofile.ANSI})
 	press(t, m, key(':'))
 
-	for _, l := range strings.Split(m.Frame(), "\n") {
+	for l := range strings.SplitSeq(m.Frame(), "\n") {
 		if !strings.Contains(xansi.Strip(l), "▌") || !strings.Contains(xansi.Strip(l), "a line") {
 			continue
 		}

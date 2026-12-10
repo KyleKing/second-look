@@ -246,8 +246,7 @@ func Load(path string) (*Config, error) {
 	dec.DisallowUnknownFields()
 
 	if err := dec.Decode(&c); err != nil {
-		var strict *toml.StrictMissingError
-		if errors.As(err, &strict) {
+		if strict, ok := errors.AsType[*toml.StrictMissingError](err); ok {
 			hint := ""
 			if strings.Contains(s, "[[") {
 				hint = " (a top-level key belongs above the first [[table]] header; below one it belongs to that table)"

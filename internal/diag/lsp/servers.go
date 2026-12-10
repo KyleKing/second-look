@@ -2,6 +2,7 @@ package lsp
 
 import (
 	"errors"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -200,9 +201,7 @@ func mergeSettings(base, over map[string]any) map[string]any {
 
 	out := make(map[string]any, len(base)+len(over))
 
-	for k, v := range base {
-		out[k] = v
-	}
+	maps.Copy(out, base)
 
 	for k, v := range over {
 		if b, isMap := out[k].(map[string]any); isMap {

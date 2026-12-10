@@ -305,7 +305,7 @@ func codeHeader(d *diff.Diff, hunk int) string {
 
 	at := ""
 
-	for _, field := range strings.Fields(span) {
+	for field := range strings.FieldsSeq(span) {
 		if after, found := strings.CutPrefix(field, "+"); found {
 			at, _, _ = strings.Cut(after, ",")
 		}

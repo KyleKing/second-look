@@ -93,7 +93,7 @@ func mirrors(t *testing.T, name string, v reflect.Value, km *keys.Keymap, moves 
 			continue
 		}
 
-		b, ok := v.Field(i).Interface().(key.Binding)
+		b, ok := reflect.TypeAssert[key.Binding](v.Field(i))
 		if !ok {
 			continue
 		}

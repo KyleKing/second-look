@@ -436,9 +436,9 @@ func blocks(f *diff.File) []block {
 }
 
 func lastIn(diffs []*diff.Diff, f *diff.File) int {
-	for i := len(diffs) - 1; i >= 0; i-- {
+	for i, d := range slices.Backward(diffs) {
 		for _, p := range []string{f.OldPath, f.NewPath} {
-			if p != "" && fileNamed(diffs[i], p) != nil {
+			if p != "" && fileNamed(d, p) != nil {
 				return i
 			}
 		}

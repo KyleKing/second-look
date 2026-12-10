@@ -261,7 +261,7 @@ func section(settings map[string]any, path string) any {
 		return at
 	}
 
-	for _, key := range strings.Split(path, ".") {
+	for key := range strings.SplitSeq(path, ".") {
 		held, ok := at.(map[string]any)
 		if !ok {
 			return nil

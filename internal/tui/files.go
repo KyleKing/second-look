@@ -136,7 +136,7 @@ func (m *Model) filesCounted() string {
 func fileMatch(query string) func(string) bool {
 	var yes, no []string
 
-	for _, tok := range strings.Fields(query) {
+	for tok := range strings.FieldsSeq(query) {
 		if rest, ok := strings.CutPrefix(tok, "!"); ok {
 			no = append(no, rest)
 		} else {

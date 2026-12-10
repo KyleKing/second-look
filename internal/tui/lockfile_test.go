@@ -233,7 +233,7 @@ func lockfileLike(t *testing.T, p string, a tui.Advisor) *tui.Model {
 func fileRow(t *testing.T, frame, name string) string {
 	t.Helper()
 
-	for _, line := range strings.Split(frame, "\n") {
+	for line := range strings.SplitSeq(frame, "\n") {
 		if strings.Contains(line, name+"  ") {
 			return line
 		}

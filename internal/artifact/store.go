@@ -119,8 +119,7 @@ func Load(path string) (*Review, error) {
 	dec.DisallowUnknownFields()
 
 	if err := dec.Decode(&r); err != nil {
-		var strict *toml.StrictMissingError
-		if errors.As(err, &strict) {
+		if strict, ok := errors.AsType[*toml.StrictMissingError](err); ok {
 			return nil, fmt.Errorf("%s: %w\n%s", path, ErrUnknownKey, strict.String())
 		}
 

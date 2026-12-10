@@ -161,9 +161,9 @@ func reads(got, want []diff.Line) bool {
 func (m *Model) lastWriter(path string, hunk int) string {
 	ref := order.Ref{Path: path, Hunk: hunk}
 
-	for i := len(m.commits) - 1; i >= 0; i-- {
-		if slices.Contains(m.commits[i].Hunks, ref) {
-			return m.commits[i].ID
+	for _, v := range slices.Backward(m.commits) {
+		if slices.Contains(v.Hunks, ref) {
+			return v.ID
 		}
 	}
 

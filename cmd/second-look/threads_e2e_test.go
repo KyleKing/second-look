@@ -358,7 +358,7 @@ func TestThreadsScreen(t *testing.T) {
 		t.Fatalf("the screen never said what it read:\n%s", sc.text())
 	}
 
-	for _, want := range strings.Fields(read[1]) {
+	for want := range strings.FieldsSeq(read[1]) {
 		if !strings.Contains(string(raw), want) {
 			t.Errorf("it read %q and wrote:\n%s", read[1], raw)
 		}

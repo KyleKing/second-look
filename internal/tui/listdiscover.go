@@ -292,7 +292,7 @@ func (l *List) runPalette(run palette.RunMsg) tea.Cmd {
 
 	var cmds []tea.Cmd
 
-	for _, k := range strings.Fields(run.Action) {
+	for k := range strings.FieldsSeq(run.Action) {
 		_, cmd := l.handleKey(pressOf(k))
 		cmds = append(cmds, cmd)
 	}

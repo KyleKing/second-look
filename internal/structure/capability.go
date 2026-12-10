@@ -90,8 +90,8 @@ func reached(ms []match) []Class {
 
 // callee is what a call names, which is everything before its arguments.
 func callee(text string) string {
-	if i := strings.IndexByte(text, '('); i >= 0 {
-		return text[:i]
+	if before, _, ok := strings.Cut(text, "("); ok {
+		return before
 	}
 
 	return text

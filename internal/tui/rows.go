@@ -948,7 +948,7 @@ func wrap(text string, width int) []string {
 	}
 
 	var out []string
-	for _, para := range strings.Split(text, "\n") {
+	for para := range strings.SplitSeq(text, "\n") {
 		out = append(out, wrapLine(para, width)...)
 	}
 
@@ -966,7 +966,7 @@ func wrapLine(para string, width int) []string {
 		line string
 	)
 
-	for _, word := range strings.Fields(body) {
+	for word := range strings.FieldsSeq(body) {
 		switch {
 		case line == "":
 			line = word

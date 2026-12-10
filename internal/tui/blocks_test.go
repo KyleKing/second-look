@@ -152,7 +152,7 @@ func TestACommentWrapsToTheCardMeasure(t *testing.T) {
 			m, _ := fixture(t, comment("c1", parsed, artifact.SideRight, 15, body))
 			m.Update(tea.WindowSizeMsg{Width: tc.width, Height: 30})
 
-			for _, line := range strings.Split(plain(m.Frame()), "\n") {
+			for line := range strings.SplitSeq(plain(m.Frame()), "\n") {
 				if strings.Contains(line, "wordwrd") {
 					if got := strings.Count(line, "wordwrd"); got != tc.words {
 						t.Errorf("a line holds %d words, want %d: %q", got, tc.words, line)

@@ -3,6 +3,7 @@ package tui
 import (
 	"context"
 	"fmt"
+	"maps"
 	"strings"
 
 	"charm.land/bubbles/v2/key"
@@ -120,9 +121,7 @@ func (m *Model) applyAdvisories(msg advisedMsg) {
 		m.advisories = map[advisory.Package][]advisory.Note{}
 	}
 
-	for pkg, notes := range msg.found {
-		m.advisories[pkg] = notes
-	}
+	maps.Copy(m.advisories, msg.found)
 
 	m.mark(msg.path, asked{settled: true, found: len(msg.found)})
 	m.say(advisedWord(len(msg.found)), len(msg.found) > 0)

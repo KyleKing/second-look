@@ -149,13 +149,9 @@ func runAll(ctx context.Context, root string, out []Bucket) []Bucket {
 	var wait sync.WaitGroup
 
 	for i := range out {
-		wait.Add(1)
-
-		go func() {
-			defer wait.Done()
-
+		wait.Go(func() {
 			out[i] = Run(ctx, root, out[i])
-		}()
+		})
 	}
 
 	wait.Wait()

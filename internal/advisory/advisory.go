@@ -225,11 +225,7 @@ func (c Client) read(ctx context.Context, want []string) (map[string]Note, error
 	)
 
 	for _, id := range want {
-		wg.Add(1)
-
-		go func() {
-			defer wg.Done()
-
+		wg.Go(func() {
 			gate <- struct{}{}
 			defer func() { <-gate }()
 
@@ -245,7 +241,7 @@ func (c Client) read(ctx context.Context, want []string) (map[string]Note, error
 			}
 
 			out[id] = note
-		}()
+		})
 	}
 
 	wg.Wait()

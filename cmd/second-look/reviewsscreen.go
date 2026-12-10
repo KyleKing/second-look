@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"strconv"
 	"strings"
 	"time"
@@ -216,9 +217,7 @@ func (s *reviewsScreen) Absorb(msg tea.Msg) (tea.Cmd, bool) {
 	case stateMsg:
 		s.remote[answered.key] = answered.state
 	case statesMsg:
-		for key, state := range answered {
-			s.remote[key] = state
-		}
+		maps.Copy(s.remote, answered)
 	case agentsMsg:
 		s.live = answered
 	default:

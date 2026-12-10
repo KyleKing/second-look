@@ -1409,7 +1409,7 @@ func TestTheCursorLeavesTheGridWhereItWas(t *testing.T) {
 // unlitRunes is the text of the first lit line that is drawn with no background,
 // which is a reset inside the row that ended the band early.
 func unlitRunes(frame string, pad int) string {
-	for _, line := range strings.Split(frame, "\n") {
+	for line := range strings.SplitSeq(frame, "\n") {
 		if !strings.Contains(line, "\x1b[48;") {
 			continue
 		}

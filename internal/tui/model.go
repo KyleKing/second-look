@@ -4157,7 +4157,7 @@ func (m *Model) firstStop() int { return max(0, m.stopFrom(-1, 1)) }
 
 // lastStop is the final row the cursor can rest on, so G does not land on a foot.
 func (m *Model) lastStop() int {
-	for i := len(m.screen.rows) - 1; i >= 0; i-- {
+	for i := range slices.Backward(m.screen.rows) {
 		if !passed(m.screen.rows[i]) {
 			return i
 		}

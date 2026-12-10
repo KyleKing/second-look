@@ -142,7 +142,7 @@ func drawnOrder(l *tui.List) []string {
 
 	var out []string
 
-	for _, line := range strings.Split(plain(l.ListFrame()), "\n") {
+	for line := range strings.SplitSeq(plain(l.ListFrame()), "\n") {
 		if i := strings.Index(line, "repo#"); i >= 0 {
 			out = append(out, line[i+len("repo#"):i+len("repo#")+1])
 		}
@@ -339,7 +339,7 @@ var background = regexp.MustCompile(`48;2;(\d+);(\d+);(\d+)`)
 
 // tinted is the background of the line a key is drawn on, empty where it has none.
 func tinted(l *tui.List, key string) string {
-	for _, line := range strings.Split(l.ListFrame(), "\n") {
+	for line := range strings.SplitSeq(l.ListFrame(), "\n") {
 		if strings.Contains(plain(line), "repo#"+key) {
 			return background.FindString(line)
 		}
@@ -353,7 +353,7 @@ func brightness(t *testing.T, rgb string) int {
 
 	sum := 0
 
-	for _, n := range strings.Split(strings.TrimPrefix(rgb, "48;2;"), ";") {
+	for n := range strings.SplitSeq(strings.TrimPrefix(rgb, "48;2;"), ";") {
 		v, err := strconv.Atoi(n)
 		if err != nil {
 			t.Fatalf("reading the background %q: %v", rgb, err)
@@ -437,7 +437,7 @@ func TestTheTintIsAMarkerWhereTheTerminalHasNoColor(t *testing.T) {
 	marked := func() []string {
 		var out []string
 
-		for _, line := range strings.Split(plain(l.ListFrame()), "\n") {
+		for line := range strings.SplitSeq(plain(l.ListFrame()), "\n") {
 			if strings.Contains(line, tui.FlashMark) && strings.Contains(line, "repo#") {
 				out = append(out, line[strings.Index(line, "repo#")+len("repo#"):][:1])
 			}

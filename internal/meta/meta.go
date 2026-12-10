@@ -396,8 +396,8 @@ func yarnHeader(text string) (string, bool) {
 	}
 
 	spec := trimmed
-	if idx := strings.Index(trimmed, ","); idx >= 0 {
-		spec = trimmed[:idx]
+	if before, _, ok := strings.Cut(trimmed, ","); ok {
+		spec = before
 	}
 
 	spec = strings.TrimSpace(spec)

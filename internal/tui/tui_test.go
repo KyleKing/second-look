@@ -1156,7 +1156,7 @@ func TestSideBySidePairsAnEditOntoOneRow(t *testing.T) {
 
 	paired := ""
 
-	for _, line := range strings.Split(frame, "\n") {
+	for line := range strings.SplitSeq(frame, "\n") {
 		if strings.Contains(line, "const limit = 5") {
 			paired = line
 		}
@@ -1197,7 +1197,7 @@ func TestSideBySideFallsBackWhenNarrow(t *testing.T) {
 		t.Errorf("the title does not name the mode:\n%s", frame)
 	}
 
-	for _, line := range strings.Split(frame, "\n") {
+	for line := range strings.SplitSeq(frame, "\n") {
 		if strings.Contains(line, "lines := split(r)") && strings.Contains(line, "lines, err := split(r)") {
 			t.Errorf("a narrow frame drew two columns anyway:\n%s", line)
 		}
@@ -1735,7 +1735,7 @@ func readable(t *testing.T, patch string) *tui.Model {
 func styledLine(t *testing.T, m *tui.Model, want string) string {
 	t.Helper()
 
-	for _, line := range strings.Split(m.Frame(), "\n") {
+	for line := range strings.SplitSeq(m.Frame(), "\n") {
 		if strings.Contains(plain(line), want) {
 			return line
 		}

@@ -258,11 +258,7 @@ func heavy(ctx context.Context, root string, ids []string) (map[string][]Convers
 	)
 
 	for _, part := range Chunks(ids) {
-		wg.Add(1)
-
-		go func() {
-			defer wg.Done()
-
+		wg.Go(func() {
 			pulls, err := heavyChunk(ctx, root, part)
 
 			mu.Lock()
@@ -275,7 +271,7 @@ func heavy(ctx context.Context, root string, ids []string) (map[string][]Convers
 			for _, p := range pulls {
 				out[p.key] = p.conversations
 			}
-		}()
+		})
 	}
 
 	wg.Wait()

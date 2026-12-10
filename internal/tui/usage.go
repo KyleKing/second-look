@@ -214,7 +214,7 @@ func queueBindings(keys keyMap, tabs int) []keyusage.Binding {
 
 // bindingAt is field i of a struct holding only key.Binding fields.
 func bindingAt(v reflect.Value, i int) key.Binding {
-	if b, ok := v.Field(i).Interface().(key.Binding); ok {
+	if b, ok := reflect.TypeAssert[key.Binding](v.Field(i)); ok {
 		return b
 	}
 

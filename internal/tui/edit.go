@@ -347,7 +347,7 @@ func (m *Model) editorLines(width int) []string {
 	// nothing.
 	out := []string{frame.Render(cut(gutter+"┏━ "+m.editing.title, width))}
 
-	for _, line := range strings.Split(m.editing.field.View(room), "\n") {
+	for line := range strings.SplitSeq(m.editing.field.View(room), "\n") {
 		out = append(out, frame.Render(gutter+"┃ ")+cut(line, room))
 	}
 

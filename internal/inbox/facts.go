@@ -98,13 +98,9 @@ func Fetch(ctx context.Context, root string, rows []PullRequest) (Fetched, error
 	var wait sync.WaitGroup
 
 	for i := range chunks {
-		wait.Add(1)
-
-		go func() {
-			defer wait.Done()
-
+		wait.Go(func() {
 			parts[i], errs[i] = fetchChunk(ctx, root, chunks[i])
-		}()
+		})
 	}
 
 	wait.Wait()

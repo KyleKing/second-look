@@ -136,7 +136,7 @@ func signature(value string) string {
 		inside bool
 	)
 
-	for _, line := range strings.Split(value, "\n") {
+	for line := range strings.SplitSeq(value, "\n") {
 		if strings.HasPrefix(strings.TrimSpace(line), "```") {
 			if inside {
 				break

@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 )
 
@@ -219,8 +220,8 @@ func prune(src string) {
 		return nil
 	})
 
-	for i := len(dirs) - 1; i >= 0; i-- {
-		os.Remove(dirs[i]) //nolint:errcheck,gosec // a directory still holding something stays
+	for _, dir := range slices.Backward(dirs) {
+		os.Remove(dir) //nolint:errcheck,gosec // a directory still holding something stays
 	}
 }
 

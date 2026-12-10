@@ -314,7 +314,7 @@ func readRuff(name string, where paths, out []byte) ([]diag.Note, error) {
 func readText(name string, where paths, out []byte) []diag.Note {
 	var notes []diag.Note
 
-	for _, line := range strings.Split(string(out), "\n") {
+	for line := range strings.SplitSeq(string(out), "\n") {
 		n, ok := readTextLine(name, where, strings.TrimSpace(line))
 		if ok {
 			notes = append(notes, n)

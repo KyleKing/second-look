@@ -407,12 +407,9 @@ func (s *Shell) discardParked() {
 		s.list.forgetReview()
 	}
 
-	s.pending.Add(1)
-
-	go func() {
-		defer s.pending.Done()
+	s.pending.Go(func() {
 		closing.close()
-	}()
+	})
 }
 
 // focused asks the head question that was held while nobody was looking.
