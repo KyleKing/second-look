@@ -1,3 +1,13 @@
+## v0.64.0 (2026-12-10)
+
+### Feat
+
+- **tui**: undo esc with ctrl+o, recover after a stop, and stay light in the background
+
+### Fix
+
+- **lsp**: run checkers one at a time and end idle language servers
+
 ## v0.63.0 (2026-12-02)
 
 ### Feat
