@@ -44,8 +44,8 @@ github.com/dlclark/regexp2/v2 v2.14.0 h1:aNc0ATkJdvROJjOLZmGUZMQQVgP9sMvdnlRdMIC
 github.com/dlclark/regexp2/v2 v2.14.0/go.mod h1:avUrQvPaLz2DrFNHJF0taWAFFX2C1GMSSoeiqFjcBmU=
 github.com/hexops/gotextdiff v1.0.3 h1:gitA9+qJrrTCsiCl7+kh75nPqQt1cx4ZkudSTLoUqJM=
 github.com/hexops/gotextdiff v1.0.3/go.mod h1:pSWU5MAI3yDq+fZBTazCSJysOMbxWL1BSow5/V2vxeg=
-github.com/kyleking/aragonite v1.36.0 h1:nazp34NEKrLtLMKDKQYZlANnFevj9jj5iyL2BLteE60=
-github.com/kyleking/aragonite v1.36.0/go.mod h1:rFsVDPHuKvvHfI/H1v1O01//VjDTOqhgChHmuEQn9Qo=
+github.com/kyleking/aragonite v1.38.0 h1:P0xQLct6pC9w4Kr0mf6UvlyEc7TlnHWA95kdMUjkPvE=
+github.com/kyleking/aragonite v1.38.0/go.mod h1:FbmGQuSN61F2i6yV9XJx/SYxi4cWr0ztYeVwnyIgEzQ=
 github.com/lucasb-eyer/go-colorful v1.4.1 h1:1EO+WB73+EH8EVbzlrG3KLAfEypQWVHIBqlTf+2hNss=
 github.com/lucasb-eyer/go-colorful v1.4.1/go.mod h1:R4dSotOR9KMtayYi1e77YzuveK+i7ruzyGqttikkLy0=
 github.com/mattn/go-runewidth v0.0.31 h1:1oCV4ReTlosDBc6rYRw5cL8S/4y8iv5oRl4SJ5IBgwo=

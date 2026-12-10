@@ -11,6 +11,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/kyleking/aragonite/keyusage"
+	"github.com/kyleking/aragonite/tui/resume"
 )
 
 // Reviewer opens the review the queue was left on. It runs as a command
@@ -485,7 +486,7 @@ func RunShell(s *Shell) (Outcome, error) {
 	// The program draws at the depth the faces are fitted to, which inside tmux
 	// is not what Bubble Tea would detect on its own.
 	p := tea.NewProgram(s, tea.WithColorProfile(terminalProfile()))
-	stop := onContinue(p)
+	stop := resume.Watch(p)
 	defer stop()
 
 	final, err := p.Run()
