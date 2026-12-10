@@ -724,7 +724,7 @@ func TestReviewScreenMarksHunksRead(t *testing.T) {
 }
 
 // i opens the comment editor on the line under the cursor with no key between,
-// .
+// and a comment written there is the author's own, so it carries no staged_body.
 func TestReviewScreenWritesACommentFromOneKey(t *testing.T) {
 	t.Parallel()
 
@@ -754,7 +754,7 @@ func TestReviewScreenWritesACommentFromOneKey(t *testing.T) {
 	}
 
 	c := r.Find("mine-1")
-	if c == nil || c.Body != "name it" {
+	if c == nil || c.Body != "name it" || c.StagedBody != "" {
 		t.Errorf("the comment written in the screen is %+v", c)
 	}
 }

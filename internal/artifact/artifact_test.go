@@ -32,7 +32,7 @@ func TestLocalFieldsNeverReachThePayload(t *testing.T) {
 
 	secret := "SHOULD-NEVER-POST"
 	c := ready("c1")
-	c.Note, c.SkipReason = secret, secret
+	c.Note, c.SkipReason, c.StagedBody = secret, secret, secret
 	c.Origin = secret
 
 	r := review(c)
@@ -164,7 +164,7 @@ func TestRoundTripPreservesLocalFields(t *testing.T) {
 	t.Parallel()
 
 	c := ready("c1")
-	c.Note = "go test ./vcs -run Parse => FAIL"
+	c.Note, c.StagedBody = "go test ./vcs -run Parse => FAIL", "first draft"
 	c.Origin = artifact.OriginMe
 
 	r := review(c)
@@ -183,8 +183,8 @@ func TestRoundTripPreservesLocalFields(t *testing.T) {
 		t.Errorf("top-level note = %q, want %q", got.Note, r.Note)
 	}
 	kept := got.Comments[0]
-	if kept.Note != c.Note || kept.Origin != artifact.OriginMe {
-		t.Errorf("comment locals = %+v, want note and origin preserved", kept)
+	if kept.Note != c.Note || kept.StagedBody != "first draft" || kept.Origin != artifact.OriginMe {
+		t.Errorf("comment locals = %+v, want note, staged body, and origin preserved", kept)
 	}
 }
 

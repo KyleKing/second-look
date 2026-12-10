@@ -3,6 +3,7 @@ package main_test
 import (
 	"bytes"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -22,6 +23,19 @@ func TestPostReview(t *testing.T) {
 	s := ghcassette.Start(t, cassettePath(t, "post-review"))
 	dir := workspace(t, "triaged.toml")
 
+	staged := artifact.Path(stored(t, dir), 2)
+
+	r, err := artifact.Load(staged)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	r.Comments[0].StagedBody = "what the agent first wrote"
+
+	if err := artifact.Save(staged, r); err != nil {
+		t.Fatal(err)
+	}
+
 	res := runCLI(t, s, dir, "post", "2")
 	if res.code != 0 {
 		t.Fatalf("post failed: %s%s", res.stdout, res.stderr)
@@ -29,6 +43,15 @@ func TestPostReview(t *testing.T) {
 
 	golden.RequireEqual(t, []byte(res.stdout))
 	s.RequireAllPlayed(t)
+
+	records, err := filepath.Glob(filepath.Join(filepath.Dir(staged), "posted", "pr-2-*.toml"))
+	if err != nil || len(records) != 1 {
+		t.Fatalf("posted records = %v, %v", records, err)
+	}
+
+	if rec, err := os.ReadFile(records[0]); err != nil || !strings.Contains(string(rec), "what the agent first wrote") {
+		t.Errorf("the posted record lost staged_body: %v\n%s", err, rec)
+	}
 
 	if _, err := os.Stat(artifact.Path(stored(t, dir), 2)); !os.IsNotExist(err) {
 		t.Fatal("the prepared review outlived a successful post, so posting again would post it twice")

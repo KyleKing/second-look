@@ -2699,7 +2699,7 @@ func TestWritingANewCommentOnTheLineUnderTheCursor(t *testing.T) {
 	}
 
 	c := saved.Comments[0]
-	if c.ID != "mine-1" || c.Body != "this can fail" {
+	if c.ID != "mine-1" || c.Body != "this can fail" || c.StagedBody != "" {
 		t.Errorf("staged %+v", c)
 	}
 

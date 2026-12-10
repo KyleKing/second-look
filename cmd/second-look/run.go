@@ -948,6 +948,14 @@ func stage(into *artifact.Review, batch []artifact.Comment) int {
 
 		old := into.Find(c.ID)
 
+		c.StagedBody = c.Body
+		if old != nil {
+			c.StagedBody = old.StagedBody
+			if c.StagedBody == "" && old.Origin != artifact.OriginMe {
+				c.StagedBody = old.Body
+			}
+		}
+
 		// Turns append rather than replace, so answering a comment does not
 		// need the whole exchange resent and cannot lose the half already there.
 		if old != nil {

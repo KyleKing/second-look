@@ -555,7 +555,7 @@ WHAT POSTS
 WHAT STAYS LOCAL
 
   review:   note
-  comment:  id, anchor, note, status, skip_reason, turn
+  comment:  id, anchor, note, staged_body, status, skip_reason, turn
 
   A skipped comment is never posted and stays in the file, so a finding that was
   considered and declined reads as considered rather than forgotten.

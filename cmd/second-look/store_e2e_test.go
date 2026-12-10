@@ -143,6 +143,7 @@ func TestWorkHandedToAnAgentComesBackAsATurn(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	first := r.Find("unwrapped-read-error").Body
 	r.Find("unwrapped-read-error").Status = artifact.StatusTodo
 
 	if err := artifact.Save(path, r); err != nil {
@@ -191,8 +192,10 @@ func TestWorkHandedToAnAgentComesBackAsATurn(t *testing.T) {
 		t.Errorf("the turn did not land: %+v", c.Turns)
 	}
 
-	// A second answer appends rather than replacing, so the exchange is kept.
-	res = runCLIStdin(t, s, dir, batch, "comment", "add", "2")
+	// A second answer appends rather than replacing, so the exchange is kept,
+	// and rewording the body never moves staged_body.
+	reworded := strings.Replace(batch, `"body":"Wrap it with the path."`, `"body":"Wrapped.","staged_body":"forged"`, 1)
+	res = runCLIStdin(t, s, dir, reworded, "comment", "add", "2")
 	if res.code != 0 {
 		t.Fatalf("the second comment add failed: %s%s", res.stdout, res.stderr)
 	}
@@ -200,6 +203,8 @@ func TestWorkHandedToAnAgentComesBackAsATurn(t *testing.T) {
 	if back, err = artifact.Load(path); err != nil {
 		t.Fatal(err)
 	}
+
+	requireStagedBodyKept(t, c.StagedBody, back.Find("unwrapped-read-error"), first)
 
 	if got := len(back.Find("unwrapped-read-error").Turns); got != 2 {
 		t.Errorf("%d turn(s) after two answers, want both kept", got)
@@ -246,5 +251,14 @@ func requireSeverityWarned(t *testing.T, stderr string) {
 
 	if !strings.Contains(stderr, "severity is no longer kept") {
 		t.Errorf("the dropped severity key was not warned about: %q", stderr)
+	}
+}
+
+// requireStagedBodyKept holds staged_body to the text first staged through a reword of the body.
+func requireStagedBodyKept(t *testing.T, afterFirst string, reworded *artifact.Comment, first string) {
+	t.Helper()
+
+	if afterFirst != first || reworded.Body != "Wrapped." || reworded.StagedBody != first {
+		t.Errorf("staged_body %q then %q, body %q; want %q kept", afterFirst, reworded.StagedBody, reworded.Body, first)
 	}
 }

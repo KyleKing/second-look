@@ -130,6 +130,10 @@ type Comment struct {
 	// its author saves an edit. It is local, so it never posts.
 	Origin string `json:"origin,omitempty" toml:"origin,omitempty"`
 
+	// StagedBody is the text first staged for this id, kept so what the author changed
+	// stays recoverable. It is local, set once, and empty on a comment written in the screen.
+	StagedBody string `json:"staged_body,omitempty" toml:"staged_body,omitempty"`
+
 	// LegacySeverity only lets a file written before severity was removed parse.
 	// Delete it, DropLegacySeverity, and the Load call once no staged or posted file carries the key.
 	LegacySeverity string `json:"severity,omitempty" toml:"severity,omitempty"`
