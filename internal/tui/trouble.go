@@ -35,6 +35,8 @@ type Prober interface {
 	// Server names the language server that would answer for a path, and
 	// reports false where there is none.
 	Server(path string) (string, bool)
+	// Release ends the servers running now, and a later question starts them again.
+	Release()
 	// Close ends whatever is still running.
 	Close()
 }
@@ -60,13 +62,44 @@ func (m *Model) close() {
 	}
 }
 
+// park frees what costs memory while the review is off screen, keeping the
+// place the reader stood in.
+func (m *Model) park() {
+	if m.prober != nil {
+		m.prober.Release()
+	}
+
+	m.probing = false
+}
+
+// resume restarts what stopped arriving while the review was parked.
+func (m *Model) resume() tea.Cmd {
+	m.watching++
+
+	return m.watch()
+}
+
+// swapProber takes the checker for a restaged head, and asks it again where
+// the reader had asked the old one.
+func (m *Model) swapProber(p Prober) tea.Cmd {
+	checked := m.probed || m.probing
+	m.prober, m.trouble, m.troubled = p, diag.Placed{}, nil
+	m.probed, m.probing = false, false
+
+	if !checked {
+		return nil
+	}
+
+	return m.probe()
+}
+
 // notesMsg carries one pass over the review's files.
 type notesMsg struct {
 	notes []diag.Note
 	err   error
 }
 
-// probe asks every checker about the review's files, behind the first frame.
+// probe asks every checker about the review's files, off the update loop.
 //
 // It runs as a command for the reason the structural pass does, and more so: a
 // language server loading a monorepo costs seconds, and a screen that would not
@@ -88,7 +121,7 @@ func (m *Model) probe() tea.Cmd {
 
 // applyNotes takes what the checkers found.
 func (m *Model) applyNotes(msg notesMsg) {
-	m.probing = false
+	m.probing, m.probed = false, true
 	m.trouble = diag.Place(m.diff, msg.notes)
 	m.troubled = msg.err
 

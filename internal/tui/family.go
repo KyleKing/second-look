@@ -169,6 +169,7 @@ func familyList() []keys.Binding {
 	out = append(out,
 		own(actChoose, "open the row", enterKey),
 		own(actBrowse, "on GitHub", "o"),
+		own(keys.ActionJumpBack, "undo esc", "ctrl+o"),
 		own(actResolve, "resolve", "R"),
 		own(actCheckout, "check out", "C"),
 		own(actDiscard, "discard", "d"),

@@ -346,7 +346,7 @@ func afterReview(
 		}
 
 		if out.Queue {
-			return openQueue(ctx, tabInbox, stdin, stdout)
+			return openQueue(ctx, tabInbox, stdin, stdout, out.Parked)
 		}
 
 		if !out.Checkout && !out.Next {

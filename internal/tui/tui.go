@@ -51,6 +51,8 @@ type Outcome struct {
 	// one staged. Twenty-five reviews is one sitting, and stopping to find the
 	// next row by hand is what makes it feel like twenty-five errands.
 	Next bool
+	// Parked is the review esc left, for the queue screen to hold.
+	Parked *Model
 	// Queue reports that a review opened with no queue behind it was left with
 	// esc, which asks for the queue rather than the exit.
 	Queue bool

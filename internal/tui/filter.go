@@ -53,7 +53,7 @@ func (l *List) typeFilter(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 
 		return l, nil
 	case key.Matches(msg, l.keys.Back):
-		l.clearFilter()
+		l.dropFilter()
 
 		return l, nil
 	}

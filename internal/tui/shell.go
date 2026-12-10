@@ -3,6 +3,8 @@ package tui
 import (
 	"context"
 	"fmt"
+	"runtime/debug"
+	"strconv"
 	"sync"
 	"unicode"
 
@@ -52,9 +54,10 @@ type Shell struct {
 	// failure is what a screen the shell has already left could not finish,
 	// which a footer the alternate screen took with it is not.
 	failure error
-	// pending counts reviews whose children are still being stopped, so the
-	// queue comes back before a slow language server finishes dying and the
-	// program still waits for it at the end.
+	// parked is the review last left, kept so ctrl+o reopens it where it was.
+	parked *Model
+	// pending counts reviews whose children are still being stopped, which the
+	// program waits for at the end.
 	pending sync.WaitGroup
 	// queue is set when a review with no queue behind it was left with esc,
 	// which the caller answers by opening the queue.
@@ -120,15 +123,14 @@ type chosenMsg struct{}
 // when esc asked, which names the queue where q names the exit.
 type leftMsg struct{ esc bool }
 
+// resumeMsg is the queue asking for the review it left.
+type resumeMsg struct{}
+
 // openedMsg is what the open answered with.
 type openedMsg struct {
 	review *Model
 	err    error
 }
-
-// closedMsg lands when a left review's children finished dying, which nothing
-// waits on but the shell's own end.
-type closedMsg struct{}
 
 // Init starts whichever screen the shell opens on.
 func (s *Shell) Init() tea.Cmd {
@@ -167,6 +169,25 @@ func (s *Shell) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		cmd := s.both(msg)
 
 		return s, tea.Batch(cmd, fullMargins())
+	case tea.BlurMsg:
+		if s.review != nil {
+			s.review.blurred = true
+		}
+
+		// A pane left in the background gives its memory back.
+		return s, func() tea.Msg {
+			debug.FreeOSMemory()
+
+			return nil
+		}
+	case tea.FocusMsg:
+		cmd := s.focused()
+
+		return s, cmd
+	case resumeMsg:
+		cmd := s.resume()
+
+		return s, cmd
 	case chosenMsg:
 		cmd := s.opening()
 
@@ -175,8 +196,6 @@ func (s *Shell) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		cmd := s.opened(msg)
 
 		return s, cmd
-	case closedMsg:
-		return s, nil
 	case leftMsg:
 		cmd := s.back(msg.esc)
 
@@ -294,6 +313,7 @@ func (s *Shell) opened(msg openedMsg) tea.Cmd {
 		return nil
 	}
 
+	s.discardParked()
 	s.review, s.at = msg.review, modeReview
 	s.review.j, s.review.use = s.j, s.use
 	s.j.Event("shell", "open", "")
@@ -328,36 +348,101 @@ func (s *Shell) back(esc bool) tea.Cmd {
 		}
 
 		s.queue = esc
+		if esc {
+			s.review.park()
+		}
 
 		return tea.Quit
 	}
 
-	closing := s.review
-	s.review, s.at = nil, modeList
+	s.review.park()
+	s.parked, s.review, s.at = s.review, nil, modeList
+	s.list.keep(undone{review: true, do: func() tea.Cmd { return func() tea.Msg { return resumeMsg{} } }})
 
 	if failed != nil {
 		s.list.say(failed.Error(), true)
+	} else if esc {
+		s.list.say("ctrl+o goes back to #"+strconv.Itoa(s.parked.review.Number), false)
 	}
 
 	s.list.spinOn(false)
+
+	return tea.Batch(tea.ClearScreen, s.list.resumed())
+}
+
+// Park hands the shell a review left in an earlier one, for ctrl+o to reopen.
+func (s *Shell) Park(m *Model) *Shell {
+	if m != nil {
+		s.parked = m
+		if s.list != nil {
+			s.list.keep(undone{review: true, do: func() tea.Cmd { return func() tea.Msg { return resumeMsg{} } }})
+		}
+	}
+
+	return s
+}
+
+func (s *Shell) resume() tea.Cmd {
+	s.review, s.parked, s.at = s.parked, nil, modeReview
+	s.review.j, s.review.use = s.j, s.use
+	s.review.Update(tea.WindowSizeMsg{Width: s.width, Height: s.height})
+	s.review.seen = s.list.look
+	s.review.restyle(stylesAt(s.review.seen))
+	s.review.say("", false)
+
+	return tea.Batch(s.review.resume(), tea.ClearScreen)
+}
+
+// discardParked ends the parked review's children off the update loop, since a
+// slow one must not hold the screen.
+func (s *Shell) discardParked() {
+	closing := s.parked
+	if closing == nil {
+		return
+	}
+
+	s.parked = nil
+	if s.list != nil {
+		s.list.forgetReview()
+	}
+
 	s.pending.Add(1)
 
-	return tea.Batch(tea.ClearScreen, s.list.resumed(), func() tea.Msg {
+	go func() {
 		defer s.pending.Done()
 		closing.close()
+	}()
+}
 
-		return closedMsg{}
-	})
+// focused asks the head question that was held while nobody was looking.
+func (s *Shell) focused() tea.Cmd {
+	if s.review == nil {
+		return nil
+	}
+
+	s.review.blurred = false
+	if !s.review.headDue {
+		return nil
+	}
+
+	s.review.headDue = false
+
+	return s.review.checkHead()
 }
 
 // View draws the screen being read. An open in flight keeps the queue on
 // screen, whose footer says which row is being opened.
 func (s *Shell) View() tea.View {
+	var v tea.View
 	if s.at == modeReview {
-		return s.review.View()
+		v = s.review.View()
+	} else {
+		v = s.list.View()
 	}
 
-	return s.list.View()
+	v.ReportFocus = true
+
+	return v
 }
 
 // Outcome is what the shell was left through, empty for a session that ended
@@ -365,6 +450,10 @@ func (s *Shell) View() tea.View {
 func (s *Shell) Outcome() Outcome {
 	if s.review == nil {
 		return Outcome{}
+	}
+
+	if s.queue {
+		return Outcome{Queue: true, Parked: s.review}
 	}
 
 	return Outcome{Checkout: s.review.checkout, Next: s.review.next, Queue: s.queue}
@@ -395,7 +484,11 @@ func RunShell(s *Shell) (Outcome, error) {
 
 	// The program draws at the depth the faces are fitted to, which inside tmux
 	// is not what Bubble Tea would detect on its own.
-	final, err := tea.NewProgram(s, tea.WithColorProfile(terminalProfile())).Run()
+	p := tea.NewProgram(s, tea.WithColorProfile(terminalProfile()))
+	stop := onContinue(p)
+	defer stop()
+
+	final, err := p.Run()
 	if err != nil {
 		return Outcome{}, fmt.Errorf("running second-look: %w", err)
 	}
@@ -412,7 +505,12 @@ func RunShell(s *Shell) (Outcome, error) {
 func (s *Shell) close() {
 	s.pending.Wait()
 
-	if s.review != nil {
+	// A review handed on to the queue is the next shell's to close.
+	if s.review != nil && !s.queue {
 		s.review.close()
+	}
+
+	if s.parked != nil {
+		s.parked.close()
 	}
 }

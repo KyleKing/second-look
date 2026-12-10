@@ -324,3 +324,61 @@ func TestEsc_NeverQuitsARoot(t *testing.T) {
 		}
 	}
 }
+
+// esc is easy to press by accident, so ctrl+o puts the review back where the
+// reader stood in it, without opening it again.
+func TestShellCtrlOReturnsToTheReviewLeftByEsc(t *testing.T) {
+	t.Parallel()
+
+	m, _ := fixture(t, comment("c1", parsed, artifact.SideRight, 16, "check err"))
+	opens := 0
+	s := tui.NewShell(t.Context(), chooses(t), func() tui.Reviewer {
+		return func(context.Context) (*tui.Model, error) {
+			opens++
+
+			return m, nil
+		}
+	})
+
+	pump(t, s, s.Init())
+	s.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
+	sendTo(t, s, enter())
+	s.Update(letter('j'))
+	s.Update(letter('j'))
+
+	before := plain(s.Frame())
+
+	sendTo(t, s, tea.KeyPressMsg{Code: tea.KeyEscape})
+
+	if got := plain(s.Frame()); !strings.Contains(got, "ctrl+o goes back") {
+		t.Fatalf("leaving did not say how to return:\n%s", got)
+	}
+
+	sendTo(t, s, tea.KeyPressMsg{Code: 'o', Mod: tea.ModCtrl})
+
+	if got := plain(s.Frame()); got != before || opens != 1 {
+		t.Fatalf("opens = %d, frame:\n%s\nwant:\n%s", opens, got, before)
+	}
+}
+
+func TestCtrlOPutsBackTheFilterEscCleared(t *testing.T) {
+	t.Parallel()
+
+	l := chooses(t)
+	l.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
+	typeList(l, "/questions")
+	l.Update(enter())
+	before := plain(l.View().Content)
+
+	l.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
+
+	if plain(l.View().Content) == before {
+		t.Fatal("esc cleared nothing")
+	}
+
+	l.Update(tea.KeyPressMsg{Code: 'o', Mod: tea.ModCtrl})
+
+	if got := plain(l.View().Content); got != before {
+		t.Fatalf("frame:\n%s\nwant:\n%s", got, before)
+	}
+}

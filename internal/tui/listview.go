@@ -410,6 +410,7 @@ func defaultListHelp() [][2]string {
 		{"o", "open it on GitHub"},
 		{refreshKey, "read the queue again"},
 		{"esc", "clear a repository focus, then a filter"},
+		{"ctrl+o", "undo esc: the review you left, or the filter or focus it cleared"},
 		{"q", quitWord},
 		{},
 		{"", "● marks a conversation that moved since you last read it."},

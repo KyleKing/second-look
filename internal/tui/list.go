@@ -186,6 +186,8 @@ type Loader interface {
 // that drift apart.
 type List struct {
 	title string
+	// undo is what esc threw away, newest last, for ctrl+o to bring back.
+	undo []undone
 	// look is what the terminal has said about its colors, which styles is
 	// built for.
 	look terminalLook
@@ -676,6 +678,12 @@ func (l *List) dispatch(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		return l, nil
 	}
 
+	if key.Matches(msg, l.keys.JumpBack) {
+		cmd := l.reverse()
+
+		return l, cmd
+	}
+
 	if cmd, mine := l.focusKey(msg); mine {
 		return l, cmd
 	}
@@ -1076,11 +1084,11 @@ func (l *List) leave(msg tea.KeyPressMsg) tea.Cmd {
 		// rather than leaving, so esc pressed to dismiss something never ends
 		// the sitting.
 		if l.focused != "" {
-			return l.unfocus()
+			return l.dropFocus()
 		}
 
 		if l.filter.on() {
-			l.clearFilter()
+			l.dropFilter()
 
 			return nil
 		}

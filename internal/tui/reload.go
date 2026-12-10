@@ -32,21 +32,26 @@ func stampOf(path string) (stamp, bool) {
 	return stamp{mod: info.ModTime(), size: info.Size()}, true
 }
 
-type reloadMsg struct{ at stamp }
+type reloadMsg struct {
+	at stamp
+	// watch is which chain of ticks this is, so a parked review that resumes
+	// does not end up polling twice.
+	watch int
+}
 
 // watch polls the artifact so an agent's write reaches the screen the way nvim
 // notices a file changed on disk, rather than being clobbered by the next thing
 // typed here.
 func (m *Model) watch() tea.Cmd {
-	path := m.path
+	path, gen := m.path, m.watching
 
 	return tea.Tick(watchEvery, func(time.Time) tea.Msg {
 		at, ok := stampOf(path)
 		if !ok {
-			return reloadMsg{}
+			return reloadMsg{watch: gen}
 		}
 
-		return reloadMsg{at: at}
+		return reloadMsg{at: at, watch: gen}
 	})
 }
 
@@ -59,13 +64,21 @@ const headEvery = 60
 // comparison. A change is read, and what it collides with is offered rather
 // than resolved.
 func (m *Model) reloaded(msg reloadMsg) tea.Cmd {
+	if msg.watch != m.watching {
+		return nil
+	}
+
 	m.ticks++
 
 	// A push that lands while the screen is open is the case the check exists
 	// for. It is asked again rather than only at open, because a review read
 	// over twenty minutes outlives the answer given when it started.
 	next := m.watch()
-	if m.ticks%headEvery == 0 && m.newHead == "" {
+	switch {
+	case m.ticks%headEvery != 0 || m.newHead != "":
+	case m.blurred:
+		m.headDue = true
+	default:
 		next = tea.Batch(next, m.checkHead())
 	}
 

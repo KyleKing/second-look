@@ -150,10 +150,13 @@ func (m *Model) chapterHere() int {
 
 // leaveOutlineFor carries a view key on from the outline: X to its view, and
 // \ to the page that waits for which.
-func (m *Model) leaveOutlineFor(msg tea.KeyPressMsg) {
-	if !m.reshapes(msg) {
+func (m *Model) leaveOutlineFor(msg tea.KeyPressMsg) tea.Cmd {
+	cmd, ok := m.reshapes(msg)
+	if !ok {
 		m.startsChord(msg)
 	}
+
+	return cmd
 }
 
 // readOutline walks the list and leaves it. Quit still quits, because a big
@@ -197,9 +200,9 @@ func (m *Model) readOutline(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		// it: a key that leaves for one closes the outline the way esc would,
 		// and \ goes on to wait for which view.
 		m.outline.open = false
-		m.leaveOutlineFor(msg)
+		cmd := m.leaveOutlineFor(msg)
 
-		return m, nil
+		return m, cmd
 	case m.overlayKey(msg):
 		return m, nil
 	default:

@@ -41,7 +41,7 @@ The comment editor, a reply, and the agent's prompt are vim fields. They open in
 
 ## Reading a big change
 
-Large diffs open on an outline that splits the change into chapters, with how much of each you've read and how many findings are still open. Hunks are grouped by the symbol they change, generated files and lockfiles are folded into a summary, and the language server you already use powers `gd`, `gr`, and `gc` (the callers and callees of a function) against the commit under review.
+Large diffs open on an outline that splits the change into chapters, with how much of each you've read and how many findings are still open. Hunks are grouped by the symbol they change, generated files and lockfiles are folded into a summary, and the language server you already use powers `gd`, `gr`, and `gc` (the callers and callees of a function) against the commit under review. Language servers and checkers start only when you ask: `X` runs them over the change, one server at a time, and each exits once it has answered.
 
 ![Opening a chapter from the outline, marking hunks read with space and \]u, and the read strip moving on the outline](docs/images/read.gif)
 
@@ -79,6 +79,7 @@ second-look shares one keymap with [jojo](https://github.com/KyleKing/jojo) and 
 | `za` | fold or unfold this | show or hide the folded lane |
 | `:clean` | | drop staged reviews whose pull request finished (`:clean stale` too) |
 | `esc` | back out one level: a prompt, the legend, a peek, then the queue | clear a repository focus, then the filter; at the top it says `q` quits |
+| `ctrl+o` | back through the jumps | undo `esc`: the review you left, or the filter or focus it cleared |
 | in a field | vim: `esc` to normal mode and again to leave, `enter` saves, `ctrl+j` new line, `ctrl+n` complete, `ctrl+e` `$EDITOR`, `ctrl+t` the agent's version, `ctrl+g` drop the restored edit (was `ctrl+r`, now redo) | |
 | `q` | leave the review | quit |
 

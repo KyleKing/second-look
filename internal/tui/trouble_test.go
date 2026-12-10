@@ -76,6 +76,7 @@ func (p *prober) Calls(_ context.Context, path string, line int) (diag.Graph, er
 
 func (p *prober) Server(string) (string, bool) { return "gopls", !p.noServer }
 
+func (*prober) Release() {}
 func (p *prober) Close() { p.closed = true }
 
 func found() *prober {

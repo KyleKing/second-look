@@ -77,6 +77,9 @@ func (p *prober) Notes(ctx context.Context) ([]diag.Note, error) {
 	return append(notes, found...), errors.Join(errs...)
 }
 
+// Release ends the language servers running now.
+func (p *prober) Release() { p.session.Release() }
+
 // Hover is what each name on one line is.
 func (p *prober) Hover(ctx context.Context, path string, line int) ([]diag.Symbol, error) {
 	lines, err := p.read.Read(ctx, path)

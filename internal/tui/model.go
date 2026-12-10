@@ -313,6 +313,11 @@ type Model struct {
 	// trouble list says rather than a footer nobody kept.
 	trouble  diag.Placed
 	probing  bool
+	probed   bool
+	watching int
+	// blurred is a pane out of focus, and headDue a head check it held back.
+	blurred  bool
+	headDue  bool
 	troubled error
 
 	// advisor is what a lockfile is asked about, advisories is what came back
@@ -546,7 +551,7 @@ func (m *Model) Init() tea.Cmd {
 	// redraw by the time anyone presses it.
 	m.wrote, _ = stampOf(m.path)
 
-	cmds := []tea.Cmd{m.checkHead(), m.watch(), m.probe(), m.probeAgent(), m.askHead(), m.readCommits(), m.readShared()}
+	cmds := []tea.Cmd{m.checkHead(), m.watch(), m.probeAgent(), m.askHead(), m.readCommits(), m.readShared()}
 	cmds = append(cmds, m.readSlop(), m.lexAhead())
 	cmds = append(cmds, m.fetchVersions()...)
 
@@ -1475,6 +1480,7 @@ func (m *Model) leaves(msg tea.KeyPressMsg) (tea.Cmd, bool) {
 		}
 
 		if m.peeked != nil {
+			m.jumps.push(m.snapshot())
 			m.closePeek()
 
 			return nil, true
@@ -1512,6 +1518,10 @@ func (m *Model) mode(msg tea.KeyPressMsg) (bool, tea.Model, tea.Cmd) {
 		return true, m, cmd
 	}
 
+	if cmd, ok := m.reshapes(msg); ok {
+		return true, m, cmd
+	}
+
 	switch {
 	case m.overlayKey(msg), m.backToPane(msg):
 	case key.Matches(msg, m.keys.More), key.Matches(msg, m.keys.Less):
@@ -1523,8 +1533,6 @@ func (m *Model) mode(msg tea.KeyPressMsg) (bool, tea.Model, tea.Cmd) {
 		cmd := m.grow(by)
 
 		return true, m, cmd
-	case m.reshapes(msg):
-		return true, m, nil
 	case key.Matches(msg, m.keys.Ask) && m.selected != nil:
 		cmd := m.beginQuestion()
 
@@ -2419,16 +2427,24 @@ func (m *Model) peek(step int) bool {
 // reached.
 func (m *Model) showThreads() { m.toggleView(viewThreads) }
 
-// showTrouble opens what the checkers found, and a second press leaves it.
-func (m *Model) showTrouble() {
+// showTrouble opens what the checkers found, running them the first time, and
+// a second press leaves it.
+func (m *Model) showTrouble() tea.Cmd {
 	if m.prober == nil {
 		m.say("nothing here can check this change: no checkout, "+
 			"no language server installed for it, and no check configured", false)
 
-		return
+		return nil
+	}
+
+	var cmd tea.Cmd
+	if !m.probed && !m.probing {
+		cmd = m.probe()
 	}
 
 	m.toggleView(viewTrouble)
+
+	return cmd
 }
 
 // toggleView opens one of the views that sit off the cycle, or leaves it for
@@ -2896,7 +2912,7 @@ func setState(c *artifact.Comment, status string) {
 
 // reshapes answers the keys that change what the frame shows rather than what
 // the review says: the views, the order, and the two filters.
-func (m *Model) reshapes(msg tea.KeyPressMsg) bool {
+func (m *Model) reshapes(msg tea.KeyPressMsg) (tea.Cmd, bool) {
 	switch {
 	case key.Matches(msg, m.keys.Order):
 		m.cycleOrder()
@@ -2909,12 +2925,12 @@ func (m *Model) reshapes(msg tea.KeyPressMsg) bool {
 	case key.Matches(msg, m.keys.OnlyNew):
 		m.narrow()
 	case key.Matches(msg, m.keys.Trouble):
-		m.showTrouble()
+		return m.showTrouble(), true
 	default:
-		return false
+		return nil, false
 	}
 
-	return true
+	return nil, true
 }
 
 // narrow answers U: what is left is what this pass has not read, which is the

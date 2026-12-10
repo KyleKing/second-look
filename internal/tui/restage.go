@@ -7,7 +7,6 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/kyleking/aragonite/highlight"
 
-	"github.com/kyleking/second-look/internal/diag"
 	"github.com/kyleking/second-look/internal/rate"
 	"github.com/kyleking/second-look/internal/structure"
 )
@@ -100,7 +99,7 @@ func (m *Model) applyRestaged(msg restagedMsg) tea.Cmd {
 	if m.prober != nil {
 		m.prober.Close()
 	}
-	m.prober, m.trouble, m.troubled = msg.fresh.Prober, diag.Placed{}, nil
+	checked := m.swapProber(msg.fresh.Prober)
 
 	m.cosmetic, m.shape = nil, shape{}
 	m.size = rate.Size{}
@@ -113,7 +112,9 @@ func (m *Model) applyRestaged(msg restagedMsg) tea.Cmd {
 		m.last = nil
 	}
 
-	cmds := []tea.Cmd{m.probe(), m.probeAgent(), m.askHead(), m.readCommits(), m.reshare(msg.fresh)}
+	cmds := []tea.Cmd{m.probeAgent(), m.askHead(), m.readCommits(), m.reshare(msg.fresh)}
+	cmds = append(cmds, checked)
+
 	// The cards already cached still answer, but a restaged lockfile's asking
 	// state is stale, so the new diff's packages get asked again.
 	m.versioned = nil

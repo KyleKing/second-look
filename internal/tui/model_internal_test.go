@@ -134,6 +134,7 @@ func (stubProber) Jumps(context.Context, string, int, int, diag.JumpKind) (diag.
 
 func (stubProber) Calls(context.Context, string, int) (diag.Graph, error) { return diag.Graph{}, nil }
 func (stubProber) Server(string) (string, bool)                           { return "", false }
+func (stubProber) Release()                                               {}
 func (stubProber) Close()                                                 {}
 
 // say is the footer's text and whether it reads as a failure, which is the

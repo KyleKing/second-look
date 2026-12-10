@@ -47,13 +47,14 @@ var stagedGo = []tui.GoKey{
 // to go from a pull request waiting on you to the conversation on it without
 // leaving and starting again. Every tab starts when the screen opens, so
 // each count is in the strip before its tab is looked at.
-func openQueue(ctx context.Context, at int, stdin io.Reader, stdout io.Writer) error {
+func openQueue(ctx context.Context, at int, stdin io.Reader, stdout io.Writer, parked ...*tui.Model) error {
 	var where tui.Resume
 
 	snaps := openSnapshots()
 
 	for {
-		next, left, err := queueOnce(ctx, snaps, at, where, stdin, stdout)
+		next, left, err := queueOnce(ctx, snaps, at, where, stdin, stdout, parked...)
+		parked = nil
 		if err != nil || next < 0 {
 			// Leaving the sitting hands back every checkout it claimed. A
 			// warning written next to the error keeps both honest.
@@ -70,6 +71,7 @@ func openQueue(ctx context.Context, at int, stdin io.Reader, stdout io.Writer) e
 // review screen, which is where the rest of the work happens.
 func queueOnce(
 	ctx context.Context, snaps *snapshot.Store, at int, where tui.Resume, stdin io.Reader, stdout io.Writer,
+	parked ...*tui.Model,
 ) (int, tui.Resume, error) {
 	in, th, rv, err := queueScreens(ctx, snaps)
 	if err != nil {
@@ -109,7 +111,7 @@ func queueOnce(
 	rec, seen := openUsage()
 	defer rec.Close() //nolint:errcheck // a usage log that failed to close lost nothing the queue needs
 
-	out, runErr := tui.RunShell(tui.NewShell(ctx, list, func() tui.Reviewer {
+	shell := tui.NewShell(ctx, list, func() tui.Reviewer {
 		r, ok := chosen(in, rv)
 		if !ok {
 			return nil
@@ -125,7 +127,12 @@ func queueOnce(
 
 			return reviewScreen(ctx, opened, &log, 0, &did, willing, &log)
 		}
-	}).WithUsage(rec, seen))
+	}).WithUsage(rec, seen)
+	for _, m := range parked {
+		shell.Park(m)
+	}
+
+	out, runErr := tui.RunShell(shell)
 
 	// The marks are worth keeping even when an action failed: what was read was
 	// still read.
