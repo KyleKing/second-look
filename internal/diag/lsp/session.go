@@ -27,6 +27,7 @@ const (
 	warm     = 2 * time.Second
 	settle   = time.Second
 	deadline = 30 * time.Second
+	idleFor  = 2 * time.Minute
 )
 
 // The two keys the protocol spells everywhere.
@@ -72,9 +73,10 @@ type Session struct {
 
 	mu      sync.Mutex
 	running map[instance]*client
-	// opened is every document a server has been told about, so a second pass
-	// over the same file changes it rather than opening it twice.
-	opened map[string]int
+	// idle is how long a server nobody has asked anything is kept, and
+	// reaper is the clock on it.
+	idle   time.Duration
+	reaper *time.Timer
 }
 
 // New prepares a session rooted at a checkout. Nothing starts until something
@@ -90,14 +92,18 @@ func New(ctx context.Context, root string, servers []Server) *Session {
 
 	return &Session{
 		base: base, cancel: cancel, root: root, servers: servers,
-		running: map[instance]*client{}, opened: map[string]int{},
+		running: map[instance]*client{}, idle: idleFor,
 	}
 }
 
 // Close ends every server.
 func (s *Session) Close() {
 	s.cancel()
+	s.Release()
+}
 
+// Release ends the servers running now. The next question starts one again.
+func (s *Session) Release() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -106,7 +112,31 @@ func (s *Session) Close() {
 	}
 
 	clear(s.running)
-	clear(s.opened)
+}
+
+// touch restarts the idle clock, after which every server is ended.
+func (s *Session) touch() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	if s.reaper == nil {
+		s.reaper = time.AfterFunc(s.idle, s.Release)
+
+		return
+	}
+
+	s.reaper.Reset(s.idle)
+}
+
+// stop ends one server.
+func (s *Session) stop(at instance) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	if c, ok := s.running[at]; ok {
+		c.close()
+		delete(s.running, at)
+	}
 }
 
 // Notes is what every server has to say about these documents.
@@ -130,37 +160,30 @@ func (s *Session) Notes(ctx context.Context, docs []Doc) ([]diag.Note, error) {
 	}
 
 	var (
-		wg   sync.WaitGroup
-		mu   sync.Mutex
 		out  []diag.Note
 		errs []error
 	)
 
-	// Every project waits out the same floor, so asking them one after another
-	// costs that wait once per project: a change touching four packages of a
-	// monorepo would take four times as long to say the same thing.
+	// One server at a time, ended once it has answered: a server costs hundreds
+	// of megabytes, and a change spanning several projects would hold them all.
 	for at, group := range groups {
-		wg.Add(1)
+		s.mu.Lock()
+		_, held := s.running[at]
+		s.mu.Unlock()
 
-		go func() {
-			defer wg.Done()
+		notes, err := s.ask(ctx, known[at.name], at.root, group)
+		if !held {
+			s.stop(at)
+		}
 
-			notes, err := s.ask(ctx, known[at.name], at.root, group)
+		if err != nil {
+			errs = append(errs, err)
 
-			mu.Lock()
-			defer mu.Unlock()
+			continue
+		}
 
-			if err != nil {
-				errs = append(errs, err)
-
-				return
-			}
-
-			out = append(out, notes...)
-		}()
+		out = append(out, notes...)
 	}
-
-	wg.Wait()
 
 	return out, errors.Join(errs...)
 }
@@ -375,7 +398,7 @@ func (s *Session) serverFor(ctx context.Context, srv Server, root string) (*clie
 		return nil, err
 	}
 
-	if err := handshake(ctx, c, root); err != nil {
+	if err := handshake(ctx, c, root, srv.Init); err != nil {
 		c.close()
 
 		return nil, fmt.Errorf("%s: %w", srv.Name, err)
@@ -386,9 +409,10 @@ func (s *Session) serverFor(ctx context.Context, srv Server, root string) (*clie
 	return c, nil
 }
 
-func handshake(ctx context.Context, c *client, root string) error {
+func handshake(ctx context.Context, c *client, root string, options map[string]any) error {
 	res, err := c.call(ctx, "initialize", map[string]any{
-		"processId": os.Getpid(),
+		"processId":             os.Getpid(),
+		"initializationOptions": options,
 		// rootPath beside rootUri, because a server that resolves its own
 		// toolchain out of the workspace (tsserver finding typescript) reads
 		// the deprecated one and exits where it is absent.
@@ -465,6 +489,8 @@ func (s *Session) attach(ctx context.Context, doc Doc) (attached, error) {
 		return attached{}, err
 	}
 
+	s.touch()
+
 	uri := s.uri(doc.Path)
 	if err := s.open(c, srv, doc.Path, uri, doc.Text); err != nil {
 		return attached{}, fmt.Errorf("%s: %w", srv.Name, err)
@@ -475,11 +501,11 @@ func (s *Session) attach(ctx context.Context, doc Doc) (attached, error) {
 
 // open tells a server about a document, or about a new version of one it
 // already holds.
-func (s *Session) open(c *client, srv Server, path, uri, text string) error {
-	s.mu.Lock()
-	version := s.opened[uri] + 1
-	s.opened[uri] = version
-	s.mu.Unlock()
+func (*Session) open(c *client, srv Server, path, uri, text string) error {
+	c.mu.Lock()
+	version := c.opened[uri] + 1
+	c.opened[uri] = version
+	c.mu.Unlock()
 
 	if version > 1 {
 		return c.notify("textDocument/didChange", map[string]any{

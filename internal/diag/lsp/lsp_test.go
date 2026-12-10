@@ -578,3 +578,27 @@ func TestPyrightIsToldTheProjectsInterpreter(t *testing.T) {
 		t.Errorf("a project with no environment is told %v, want nothing", got)
 	}
 }
+
+// A pane left open must not hold a language server for the rest of the day.
+func TestAnIdleServerIsEnded(t *testing.T) {
+	t.Parallel()
+
+	s := lsp.New(t.Context(), t.TempDir(), stubServer())
+	defer s.Close()
+
+	s.Idle(10 * time.Millisecond)
+
+	if _, err := s.Hover(t.Context(), lsp.Doc{Path: "a.ts", Text: "const a = 1\n"}, 1); err != nil {
+		t.Fatalf("asking the stub: %v", err)
+	}
+
+	deadline := time.After(5 * time.Second)
+
+	for s.Running() > 0 {
+		select {
+		case <-deadline:
+			t.Fatal("the idle server is still running")
+		case <-time.After(10 * time.Millisecond):
+		}
+	}
+}

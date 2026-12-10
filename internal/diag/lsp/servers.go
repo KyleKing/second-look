@@ -45,6 +45,8 @@ type Server struct {
 	// documents. A server reads it by being told once and by asking for a
 	// section of it whenever it wants one, and both are answered from here.
 	Settings map[string]any
+	// Init is the initialize request's initializationOptions.
+	Init map[string]any
 	// SettingsFor is settings that depend on the root the server is started in,
 	// merged under Settings where the two name the same key.
 	SettingsFor func(checkout, root string) map[string]any
@@ -74,6 +76,11 @@ var builtin = []Server{
 		Roots: [][]string{{"tsconfig.json", "jsconfig.json"}, {"package.json"}},
 		Needs: []string{filepath.Join("node_modules", "typescript")},
 		Ready: tsReady,
+		// Type acquisition runs npm install, and the syntax server is a second tsserver.
+		Init: map[string]any{
+			"disableAutomaticTypingAcquisition": true,
+			"tsserver":                          map[string]any{"useSyntaxServer": "never"},
+		},
 	},
 	{
 		Name:     "gopls",

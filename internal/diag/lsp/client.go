@@ -79,6 +79,8 @@ type client struct {
 	// callHierarchy is whether the server said it answers the call hierarchy
 	// requests. It is written during the handshake, before the client is shared.
 	callHierarchy bool
+	// opened is the version of every document this server has been told about.
+	opened map[string]int
 }
 
 // published is one file's diagnostics as the server currently sees them. A
@@ -136,6 +138,7 @@ func dial(ctx context.Context, dir string, argv []string, settings map[string]an
 	c := &client{
 		cmd: cmd, in: in, waits: map[int]chan frame{},
 		notes: make(chan published, notesBuffer), closed: make(chan struct{}),
+		opened:   map[string]int{},
 		settings: settings,
 	}
 
