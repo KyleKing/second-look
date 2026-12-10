@@ -110,6 +110,7 @@ type keyMap struct {
 	Less       key.Binding
 	Accept     key.Binding
 	Ask        key.Binding
+	Check      key.Binding
 	Publish    key.Binding
 	Open       key.Binding
 	Merge      key.Binding
@@ -204,6 +205,7 @@ func defaultKeyMap() keyMap {
 		Less:        key.NewBinding(key.WithKeys("-"), key.WithHelp("-", "less context")),
 		Accept:      key.NewBinding(key.WithKeys(enterKey), key.WithHelp(enterKey, "accept")),
 		Ask:         key.NewBinding(key.WithKeys("A"), key.WithHelp("A", "ask the agent")),
+		Check:       key.NewBinding(key.WithKeys("Q"), key.WithHelp("Q", "a checker")),
 		Publish:     key.NewBinding(key.WithKeys("P"), key.WithHelp("P", publishWord)),
 		Open:        key.NewBinding(key.WithKeys("o"), key.WithHelp("o", "on GitHub")),
 		Merge:       key.NewBinding(key.WithKeys("M"), key.WithHelp("M", "merge")),
@@ -357,6 +359,7 @@ func helpTree(rounds [][2]string) []keyhint.Hint {
 		{What: "in a gc card: j/k a node, h/l a side, za its call sites, enter opens it, gc centers on it"},
 		{Key: "L", What: "the lockfile"},
 		{Key: "A", What: "ask the agent", Kids: asHints(allAskObjects())},
+		{Key: "Q", What: "a checker, its output to the review note", Kids: asHints(checkObjects())},
 		{What: "A on an open V range asks about the range, kept in [plan]"},
 		{What: "marking", Head: true},
 		{Key: spaceKey, What: "read: mark the hunk read"},

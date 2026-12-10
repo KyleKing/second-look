@@ -31,6 +31,7 @@ const (
 	actTour         = "tour"
 	actSuggest      = "suggest"
 	actAsk          = "ask"
+	actCheck        = "check"
 	actReact        = "react"
 	actBrowse       = "browse"
 	actMerge        = "merge"
@@ -47,7 +48,7 @@ const (
 // How many keys of their own the review and list mirrors carry, which their
 // slices are sized by.
 const (
-	reviewOwn = 30
+	reviewOwn = 31
 	listOwn   = 17
 )
 
@@ -108,6 +109,7 @@ func familyReview() []keys.Binding {
 		own(actTour, "p", "the tour"),
 		own(actSuggest, "s", "a suggestion"),
 		own(actAsk, "A", "ask the agent"),
+		own(actCheck, "Q", "a checker, then s c p"),
 		own(actReact, ",", "a reaction"),
 		own(actBrowse, "o", "on GitHub"),
 		own(actMerge, "M", "merge"),

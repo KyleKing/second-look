@@ -189,6 +189,17 @@ NAMING A PULL REQUEST
       diff's. It runs the dispatch command with the question as its argument,
       so a review with none configured says so.
 
+      Q asks for a checker and appends what it printed to the review's own
+      note, which never posts: s runs slop-strata change over the pull
+      request's head and merge base, c runs detest context over the changed
+      paths where the checkout has a .detest/, and p runs detest prove. Prove
+      runs the pull request's own tests in temporary worktrees, so it has its
+      own key, is never repeated by the dot key, and nothing runs it when a
+      review is opened, staged, or prefetched. A checker missing from the PATH
+      or exiting non-zero is written into the note as that, with what it
+      printed, and is never filed as a clean result. A review with no checkout
+      has no Q.
+
       It creates the prepared review and caches the diff if they are missing,
       and moves the working copy only when C asks. A review staged against an
       older head is refused rather than shown beside a diff it was not written

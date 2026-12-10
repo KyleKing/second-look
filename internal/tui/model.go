@@ -191,7 +191,9 @@ type Model struct {
 	merge   Merger
 	cleanup Cleanup
 	head    HeadCheck
-	slop    SlopRead
+	checks  CheckRun
+	// checking names the checker running now, so a second request waits.
+	checking string
 	// commitReader reads the commits behind the diff once the frame is up.
 	commitReader CommitReader
 	// shared is jojo's record of read hunks, kept in step on every save, and
@@ -553,7 +555,7 @@ func (m *Model) Init() tea.Cmd {
 	m.wrote, _ = stampOf(m.path)
 
 	cmds := []tea.Cmd{m.checkHead(), m.watch(), m.probeAgent(), m.askHead(), m.readCommits(), m.readShared()}
-	cmds = append(cmds, m.readSlop(), m.lexAhead())
+	cmds = append(cmds, m.lexAhead())
 	cmds = append(cmds, m.fetchVersions()...)
 
 	if structure.Available() {
@@ -662,34 +664,6 @@ func (m *Model) applyStructure(msg structureMsg) {
 	// reading order take their answers from it the moment it lands rather than
 	// on the next keystroke.
 	m.rebuild()
-}
-
-// slopMsg is what the change reading answered; empty means nothing to say.
-type slopMsg struct {
-	text string
-	err  error
-}
-
-// readSlop runs the change read behind the first frame.
-func (m *Model) readSlop() tea.Cmd {
-	if m.slop == nil {
-		return nil
-	}
-	read, ctx := m.slop, m.ctx
-
-	return func() tea.Msg {
-		text, err := read(ctx)
-
-		return slopMsg{text: text, err: err}
-	}
-}
-
-// applySlop reports the reading once it lands; a failed or empty read leaves
-// the screen as it was, since the number is context, not the review.
-func (m *Model) applySlop(msg slopMsg) {
-	if msg.err == nil && msg.text != "" {
-		m.say(msg.text, false)
-	}
 }
 
 // headMsg is what the head check answered.
@@ -1005,8 +979,8 @@ func (m *Model) absorb(msg tea.Msg) {
 		m.applyAdvisories(msg)
 	case versionedMsg:
 		m.applyVersions(msg)
-	case slopMsg:
-		m.applySlop(msg)
+	case checkedMsg:
+		m.applyChecked(msg)
 	case lexedMsg:
 		m.applyLexed(msg)
 	case sharedMsg:
@@ -1591,6 +1565,16 @@ func (m *Model) startsChord(msg tea.KeyPressMsg) bool {
 		m.pending = 'm'
 
 		m.say(m.chord("m", states()), false)
+	case key.Matches(msg, m.keys.Check):
+		if m.checks == nil {
+			m.say("a checker runs in a checkout, and this review has none", false)
+
+			return true
+		}
+
+		m.pending = 'Q'
+
+		m.say(m.chord("Q", checkObjects()), false)
 	case key.Matches(msg, m.keys.React):
 		m.pending = ','
 
@@ -1655,6 +1639,10 @@ func (m *Model) complete(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		return m, cmd
 	case 'A':
 		return m.adviseKey(msg)
+	case 'Q':
+		cmd := m.checkKey(msg)
+
+		return m, cmd
 	case ',':
 		m.reactTo(msg)
 

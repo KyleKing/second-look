@@ -36,7 +36,7 @@ const SittingGap = 30 * time.Minute
 // written before it still reads.
 var leaders = map[string]bool{
 	"\\": true, "g": true, "z": true, "m": true, ",": true, "b": true,
-	"A": true, "]": true, "[": true, "P": true, "H": true, "i": true,
+	"A": true, "Q": true, "]": true, "[": true, "P": true, "H": true, "i": true,
 	"u": true, "S": true, "a": true,
 }
 

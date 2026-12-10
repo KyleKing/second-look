@@ -126,9 +126,14 @@ func (m *Model) gate(k string) keys.Availability {
 }
 
 // fileGate is gate's half about the file under the cursor: a fixme needs a
-// checkout and a line, and a lockfile question needs a lockfile.
+// checkout and a line, a lockfile question needs a lockfile, and a checker
+// needs a checkout to run in.
 func (m *Model) fileGate(k string) (keys.Availability, bool) {
 	switch k {
+	case "Q":
+		if m.checks == nil {
+			return keys.Refuse("no checkout of this repository to run a checker in"), true
+		}
 	case "F":
 		if m.workRoot == "" {
 			return keys.Refuse("no checkout to write a fixme into"), true

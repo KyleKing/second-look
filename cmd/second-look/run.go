@@ -560,7 +560,7 @@ func reviewScreen(
 		tui.WithRounds(rounds(t)), tui.WithCommitReader(commitReader(t)))
 
 	if opened.Work != "" {
-		opts = append(opts, tui.WithSlop(slopReader(t, opened.Work, opened.Review.HeadSHA)))
+		opts = append(opts, tui.WithChecks(checkRunner(t, opened.Work)))
 	}
 
 	// A checker runs in a checkout or not at all: a language server resolves
@@ -2279,31 +2279,4 @@ func helpText(arg string) string {
 	}
 
 	return longHelp
-}
-
-// slopReader asks slop-strata what the change accrued or paid down, behind the
-// first frame; a missing binary or a failed read says nothing either way.
-func slopReader(t get.Target, work, head string) tui.SlopRead {
-	return func(ctx context.Context) (string, error) {
-		base, err := get.MergeBase(ctx, t)
-		if err != nil {
-			return "", fmt.Errorf("reading the merge base: %w", err)
-		}
-		//nolint:gosec // slop-strata gets fixed arguments on the review's own checkout.
-		out, err := exec.CommandContext(ctx, "slop-strata", "change",
-			"--repo", work, "--base", base, "--rev", head, "--json").Output()
-		if err != nil {
-			return "", fmt.Errorf("running slop-strata: %w", err)
-		}
-		var payload struct {
-			Result struct {
-				Reading string `json:"reading"`
-			} `json:"result"`
-		}
-		if err := json.Unmarshal(out, &payload); err != nil {
-			return "", fmt.Errorf("reading slop-strata's answer: %w", err)
-		}
-
-		return payload.Result.Reading, nil
-	}
 }

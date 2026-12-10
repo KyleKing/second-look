@@ -41,7 +41,7 @@ The comment editor, a reply, and the agent's prompt are vim fields. They open in
 
 ## Reading a big change
 
-Large diffs open on an outline that splits the change into chapters, with how much of each you've read and how many findings are still open. Hunks are grouped by the symbol they change, generated files and lockfiles are folded into a summary, and the language server you already use powers `gd`, `gr`, and `gc` (the callers and callees of a function) against the commit under review. Language servers and checkers start only when you ask: `X` runs them over the change, one server at a time, and each exits once it has answered.
+Large diffs open on an outline that splits the change into chapters, with how much of each you've read and how many findings are still open. Hunks are grouped by the symbol they change, generated files and lockfiles are folded into a summary, and the language server you already use powers `gd`, `gr`, and `gc` (the callers and callees of a function) against the commit under review. Language servers and checkers start only when you ask: `X` runs them over the change, one server at a time, and each exits once it has answered. `Q` runs [slop-strata](https://github.com/KyleKing/slop-strata) or [detest](https://github.com/KyleKing/detest) on request and appends what they print to the review note, which never posts.
 
 ![Opening a chapter from the outline, marking hunks read with space and \]u, and the read strip moving on the outline](docs/images/read.gif)
 
@@ -70,6 +70,7 @@ second-look shares one keymap with [jojo](https://github.com/KyleKing/jojo) and 
 | `]q` / `[q` | | next / previous queue (also `1` `2` `3`) |
 | `r` `d` `t` `x` `J` | a state on the comment under the cursor: ready, draft, todo, skip, later (`m` then the letter does the same); `r` `t` `x` and `R` rule on a thread. `J` sets a comment aside for the follow-up list: it never posts and never blocks a post | |
 | `\` | what is shown: `\t` threads, `\c` comments, `\g` grammar, `\s` side by side, `\w` wrap, `\i` images, `\p` the next preset, `\\` the next view | |
+| `Q` | a checker, its output appended to the review note (it never posts): `Qs` slop-strata's reading of the change, `Qc` detest's rules for the changed paths where the checkout has a `.detest/`, `Qp` detest prove, which runs the pull request's own tests in temporary worktrees and so runs only on that key. A missing binary or a failing run is written into the note as such. Needs a checkout | |
 | `v` / `V` | a range of lines | |
 | `bb` / `bd` | the checkout's branches and CI / delete the branch | |
 | `gi` | the card about the pull request | |

@@ -141,17 +141,10 @@ func one(ctx context.Context, checkout, root string, c Check, files []string) ([
 
 	argv[0] = project.Tool(checkout, root, argv[0], c.Bin)
 
-	cmd := exec.CommandContext(ctx, argv[0], argv[1:]...) // #nosec G204 -- a configured check command
-	cmd.Dir = root
-
-	var stderr bytes.Buffer
-
-	cmd.Stderr = &stderr
-
 	// A checker that found something exits non-zero, which is the same status a
 	// checker that could not run exits with. So output decides: anything this
 	// can read is an answer, and a failure with nothing readable is an error.
-	stdout, runErr := cmd.Output()
+	stdout, stderr, runErr := Exec(ctx, root, argv)
 
 	notes, err := Read(c.Format, c.Name, checkout, root, stdout)
 	if err == nil && (len(notes) > 0 || runErr == nil) {
@@ -159,11 +152,24 @@ func one(ctx context.Context, checkout, root string, c Check, files []string) ([
 	}
 
 	if runErr != nil {
-		return nil, fmt.Errorf("check %q: %w: %s",
-			c.Name, runErr, strings.TrimSpace(stderr.String()))
+		return nil, fmt.Errorf("check %q: %w: %s", c.Name, runErr, strings.TrimSpace(stderr))
 	}
 
 	return nil, fmt.Errorf("check %q: %w", c.Name, err)
+}
+
+// Exec runs argv in dir and returns what it printed on each stream.
+func Exec(ctx context.Context, dir string, argv []string) ([]byte, string, error) {
+	cmd := exec.CommandContext(ctx, argv[0], argv[1:]...) // #nosec G204 -- a checker command
+	cmd.Dir = dir
+
+	var stderr bytes.Buffer
+
+	cmd.Stderr = &stderr
+
+	stdout, err := cmd.Output()
+
+	return stdout, stderr.String(), err
 }
 
 // under is the review's files as the directory the check runs in spells them.

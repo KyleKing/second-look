@@ -105,6 +105,8 @@ to their shell and appends the transcript to the note under the cursor. So a not
 write is the start of that record, not the whole of it, and it should say what you ran
 rather than reading as a finished argument.
 
+The author can also append checker output to the review's `note` with `Q` in the screen: slop-strata's reading, detest's rules for the changed paths, or detest prove's verdict. Those sections are headed `[slop-strata change]`, `[detest context]`, and `[detest prove]`. A section that says `not run` or `failed` is not a pass, so do not stage a comment that treats it as one.
+
 The review's own `note` is the run log: what was run and what it returned, suites that
 could not run and why, whether a bot already reviewed the pull request. It shows how much
 of the review is proven rather than read.
