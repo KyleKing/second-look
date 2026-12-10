@@ -140,7 +140,8 @@ type Comment struct {
 
 	// Status gates posting. A draft blocks the submit rather than posting or
 	// vanishing, a todo blocks it unless it is a reply (an agent still owes
-	// work here), and a skip records a decision not to comment.
+	// work here), a skip records a decision not to comment, and a later is kept
+	// for the follow-up list without posting or blocking.
 	Status string `json:"status" toml:"status"`
 
 	// SkipReason explains a skip, so a declined finding reads as considered.
@@ -151,6 +152,9 @@ type Comment struct {
 	// that produced it.
 	Turns []Turn `json:"turn,omitempty" toml:"turn,omitempty"`
 }
+
+// Held reports a comment that stays off GitHub: one declined, or kept for later.
+func (c *Comment) Held() bool { return c.Status == StatusSkip || c.Status == StatusLater }
 
 // Turn is one thing said about a comment, by me or by an agent. Author is free
 // text because the agent naming itself is more useful than an enum this tool
@@ -172,6 +176,10 @@ const (
 	// comment nobody has ruled on, and a todo is one that has been ruled on and
 	// handed back.
 	StatusTodo = "todo"
+	// StatusLater is work for the author once the review is done. It never
+	// posts and never blocks a post, and setting it writes an entry to the
+	// follow-up list that posting and discarding leave alone.
+	StatusLater = "later"
 )
 
 // Review events.
@@ -188,9 +196,11 @@ const (
 )
 
 var (
-	validStatus = map[string]bool{StatusReady: true, StatusDraft: true, StatusSkip: true, StatusTodo: true}
-	validEvent  = map[string]bool{EventComment: true, EventApprove: true, EventRequestChanges: true}
-	validSide   = map[string]bool{SideRight: true, SideLeft: true}
+	validStatus = map[string]bool{
+		StatusReady: true, StatusDraft: true, StatusLater: true, StatusSkip: true, StatusTodo: true,
+	}
+	validEvent = map[string]bool{EventComment: true, EventApprove: true, EventRequestChanges: true}
+	validSide  = map[string]bool{SideRight: true, SideLeft: true}
 )
 
 // Validate reports every problem at once, so a rejected batch tells the agent

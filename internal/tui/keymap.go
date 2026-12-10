@@ -82,6 +82,7 @@ type keyMap struct {
 	Draft      key.Binding
 	Skip       key.Binding
 	Todo       key.Binding
+	Later      key.Binding
 	Resolve    key.Binding
 	Dispatch   key.Binding
 	Trouble    key.Binding
@@ -175,6 +176,7 @@ func defaultKeyMap() keyMap {
 		Draft:       key.NewBinding(key.WithKeys("d"), key.WithHelp("d", "draft")),
 		Skip:        key.NewBinding(key.WithKeys("x"), key.WithHelp("x", "skip")),
 		Todo:        key.NewBinding(key.WithKeys("t"), key.WithHelp("t", "hand back")),
+		Later:       key.NewBinding(key.WithKeys("J"), key.WithHelp("J", "later")),
 		Resolve:     key.NewBinding(key.WithKeys("R"), key.WithHelp("R", "resolve")),
 		Dispatch:    key.NewBinding(key.WithKeys("T"), key.WithHelp("T", "agent")),
 		Seen:        key.NewBinding(key.WithKeys(spaceKey), key.WithHelp(spaceKey, readTick)),
@@ -241,7 +243,7 @@ func objects(bracket string) [][2]string {
 // states are what m accepts, and folds what z accepts. Both are shown while the
 // chord waits, so the second key never has to be remembered.
 func states() [][2]string {
-	return [][2]string{{"r", "ready"}, {"d", draftWord}, {"t", "todo"}, {"x", "skip"}}
+	return [][2]string{{"r", "ready"}, {"d", draftWord}, {"t", "todo"}, {"x", "skip"}, {"J", "later"}}
 }
 
 // lookObjects are what \ accepts: the questions the renderers answer
@@ -358,7 +360,7 @@ func helpTree(rounds [][2]string) []keyhint.Hint {
 		{What: "A on an open V range asks about the range, kept in [plan]"},
 		{What: "marking", Head: true},
 		{Key: spaceKey, What: "read: mark the hunk read"},
-		{Key: "r/d/t/x", What: "a state on the comment or thread here: ready, draft, todo, skip"},
+		{Key: "r/d/t/x/J", What: "a state on the comment or thread here: ready, draft, todo, skip, later"},
 		{Key: "m", What: "a state, the same as the bare letter", Kids: asHints(states())},
 		{What: "writing", Head: true},
 		{Key: "i", What: "a comment, or on a thread a reply"},

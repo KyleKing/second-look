@@ -320,6 +320,8 @@ func statusGlyph(status string) string {
 		return "○"
 	case artifact.StatusTodo:
 		return "◑"
+	case artifact.StatusLater:
+		return "◔"
 	default:
 		return "?"
 	}

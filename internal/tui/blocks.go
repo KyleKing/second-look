@@ -403,7 +403,7 @@ func commentRows(c *artifact.Comment, index int, path string, lay layout, numWid
 		rows = append(rows, row{kind: rowComment, text: line, path: path, comment: index})
 	}
 
-	if c.Body == "" && c.InReplyTo != 0 && c.Status != artifact.StatusSkip {
+	if c.Body == "" && c.InReplyTo != 0 && !c.Held() {
 		rows = append(rows, row{kind: rowNote, text: lay.unwrittenWord(c), path: path, comment: index})
 	}
 

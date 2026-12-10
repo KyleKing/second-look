@@ -42,6 +42,9 @@ type Review struct {
 	Ready int `json:"ready"`
 	Draft int `json:"draft"`
 	Skip  int `json:"skip"`
+	// Later is how many comments are kept for the author after the review. They
+	// never post and never block one.
+	Later int `json:"later"`
 	// How many comments still owe work, which blocks the submit the same way
 	// a draft does.
 	Todo int `json:"todo"`
@@ -69,7 +72,7 @@ type Review struct {
 }
 
 // Total is how many comments the review carries, skipped ones included.
-func (r *Review) Total() int { return r.Ready + r.Draft + r.Skip + r.Todo }
+func (r *Review) Total() int { return r.Ready + r.Draft + r.Skip + r.Todo + r.Later }
 
 // Blocked reports whether submitting would be refused as it stands. A draft or
 // a todo blocks the submit rather than posting or vanishing, so a review
@@ -294,6 +297,8 @@ func read(path string, number int) Review {
 			row.Skip++
 		case artifact.StatusTodo:
 			row.Todo++
+		case artifact.StatusLater:
+			row.Later++
 		}
 
 		if c.InReplyTo != 0 {

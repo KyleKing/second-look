@@ -68,7 +68,7 @@ second-look shares one keymap with [jojo](https://github.com/KyleKing/jojo) and 
 | `space` | mark the hunk read | mark the row read |
 | `]u` / `[u` | next / previous unread hunk | next / previous row needing a look |
 | `]q` / `[q` | | next / previous queue (also `1` `2` `3`) |
-| `r` `d` `t` `x` | a state on the comment or thread under the cursor: ready, draft, todo, skip (`m` then the letter does the same); `R` resolves a thread | |
+| `r` `d` `t` `x` `J` | a state on the comment under the cursor: ready, draft, todo, skip, later (`m` then the letter does the same); `r` `t` `x` and `R` rule on a thread. `J` sets a comment aside for the follow-up list: it never posts and never blocks a post | |
 | `\` | what is shown: `\t` threads, `\c` comments, `\g` grammar, `\s` side by side, `\w` wrap, `\i` images, `\p` the next preset, `\\` the next view | |
 | `v` / `V` | a range of lines | |
 | `bb` / `bd` | the checkout's branches and CI / delete the branch | |
@@ -110,6 +110,7 @@ second-look 10                       # review #10 in this repository
 second-look kyleking/second-look#10  # or any pull request, no clone needed
 second-look local                    # review your own unpushed change before it goes up
 second-look retro --since 30d        # what an agent staged against what you posted, and what the threads did
+second-look later                    # the comments you set aside with J, and `later done <id>` once dealt with
 ```
 
 `second-look local` takes a jj revset with `-r` or a git range with `--range`. Here it reads this repository's own commit 8cc3241, and `gc` asks gopls for the call graph around a function.

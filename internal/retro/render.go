@@ -3,6 +3,8 @@ package retro
 import (
 	"fmt"
 	"strings"
+
+	"github.com/kyleking/second-look/internal/humanize"
 )
 
 const lineWidth = 100
@@ -103,10 +105,5 @@ func tally(counts map[string]int) string {
 }
 
 func flat(s string) string {
-	s = strings.Join(strings.Fields(s), " ")
-	if r := []rune(s); len(r) > lineWidth {
-		return string(r[:lineWidth-1]) + "…"
-	}
-
-	return s
+	return humanize.Clip(strings.Join(strings.Fields(s), " "), lineWidth)
 }

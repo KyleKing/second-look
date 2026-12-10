@@ -24,6 +24,7 @@ const shortHelp = `second-look — prepare a code review locally, then post it i
   second-look reviews              what is staged locally, in the store
   second-look gc                   drop reviews for merged or closed PRs, sweep caches
   second-look retro [<pr>]         what was staged against what posted, and what came of it
+  second-look later                the comments set aside for after reviewing
   second-look status               one line of what the queue holds, for a prompt
   second-look journal              read the usage journal back: keys, waits, sittings
   second-look keys                 which keys you use, never use, or press for nothing
@@ -440,6 +441,17 @@ NAMING A PULL REQUEST
       under the user config directory, so the window reaches reviews staged in
       any checkout or none.
 
+  second-look later [--json]
+  second-look later done <id>
+      List the comments set aside with J in the review screen, or remove one
+      once it is dealt with. J marks a comment later: it never posts, never
+      blocks a post, and survives the review it came from. The entry (pull
+      request, path, line, anchor, body, note, date) is written to the list at
+      once, in one file under the user config directory, and posting,
+      discarding, and gc leave it alone. Setting the comment to any other state
+      removes its entry. An agent cannot stage a later comment: a batch that
+      says later is held as a draft, as ready is, for the author to rule on.
+
   second-look status
       Print one line of what the queues hold: unread conversations, staged
       reviews, and how many of them are blocked, ended with how old the queue
@@ -556,7 +568,7 @@ BATCH SHAPE (stdin to second-look comment add)
         "body":     "the exact text to post",
         "in_reply_to": 0,
         "note":     "why this comment exists: evidence, the command that proved it",
-        "status":   "ready | draft | todo | skip, and ready is held as draft",
+        "status":   "ready | draft | todo | skip, and ready (or later) is held as draft",
         "skip_reason": "required when status is skip",
         "turn":     [{"author": "who is speaking", "body": "what they said"}]
       }

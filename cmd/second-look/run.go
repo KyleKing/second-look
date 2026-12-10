@@ -196,6 +196,7 @@ func run(ctx context.Context, args []string, stdin io.Reader, stdout io.Writer) 
 		"journal":  func() error { return journalCmd(args[1:], stdout) },
 		"keys":     func() error { return keysCmd(args[1:], stdout) },
 		"gc":       func() error { return gcCmd(ctx, args[1:], stdout) },
+		"later":    func() error { return laterCmd(args[1:], stdout) },
 		"retro":    func() error { return retroCmd(ctx, args[1:], stdout) },
 		"skill":    func() error { return skillCmd(args[1:], stdout) },
 	}
@@ -942,7 +943,7 @@ func stage(into *artifact.Review, batch []artifact.Comment) int {
 
 	for i := range batch {
 		c := batch[i]
-		if c.Status == artifact.StatusReady {
+		if c.Status == artifact.StatusReady || c.Status == artifact.StatusLater {
 			c.Status = artifact.StatusDraft
 			held++
 		}

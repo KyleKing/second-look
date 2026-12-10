@@ -175,7 +175,7 @@ func replyRows(
 			})
 		}
 
-		if c.Body == "" && c.Status != artifact.StatusSkip {
+		if c.Body == "" && !c.Held() {
 			out = append(out, row{
 				kind: rowNote, path: path, comment: i, thread: thread, inThread: true,
 				text: strings.Repeat(" ", holdIndent) + lay.unwrittenWord(c),

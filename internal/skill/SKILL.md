@@ -206,6 +206,10 @@ it before drafting for an author you have worked with, and treat an `edited` row
 author correcting how you write. Proposing a change to how you draft is fine. Applying it
 is the author's call.
 
+A comment the author sets aside with `J` is `later`: it never posts and is not yours to
+stage. `second-look later --json` lists them, and `later done <id>` clears one once the
+work is done.
+
 ## Editing on a later pass
 
 Reuse a comment's `id` and the edit replaces it; a new id appends a duplicate. Once the

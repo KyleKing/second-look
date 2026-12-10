@@ -281,6 +281,7 @@ type tally struct {
 	draft int
 	skip  int
 	todo  int
+	later int
 }
 
 func (m *Model) counts() tally {
@@ -296,6 +297,8 @@ func (m *Model) counts() tally {
 			out.skip++
 		case artifact.StatusTodo:
 			out.todo++
+		case artifact.StatusLater:
+			out.later++
 		}
 	}
 
@@ -1131,7 +1134,13 @@ func (c tally) words() []string {
 		n     int
 		glyph string
 		word  string
-	}{{c.ready, "", "ready"}, {c.draft, "◐ ", draftWord}, {c.skip, "", "skipped"}, {c.todo, "", "todo"}} {
+	}{
+		{c.ready, "", "ready"},
+		{c.draft, "◐ ", draftWord},
+		{c.skip, "", "skipped"},
+		{c.later, "", "later"},
+		{c.todo, "", "todo"},
+	} {
 		if at.n > 0 {
 			out = append(out, fmt.Sprintf("%s%d %s", at.glyph, at.n, at.word))
 		}

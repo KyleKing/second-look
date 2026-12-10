@@ -73,7 +73,7 @@ func Verify(comments []Comment, d *diff.Diff) ([]string, error) {
 
 	for i := range comments {
 		c := &comments[i]
-		if c.InReplyTo != 0 || c.Status == StatusSkip {
+		if c.InReplyTo != 0 || c.Held() {
 			continue
 		}
 

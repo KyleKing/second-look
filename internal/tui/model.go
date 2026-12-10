@@ -30,6 +30,7 @@ import (
 	"github.com/kyleking/second-look/internal/artifact"
 	"github.com/kyleking/second-look/internal/diag"
 	"github.com/kyleking/second-look/internal/ghmd"
+	"github.com/kyleking/second-look/internal/later"
 	"github.com/kyleking/second-look/internal/plan"
 	"github.com/kyleking/second-look/internal/rate"
 	"github.com/kyleking/second-look/internal/shellrun"
@@ -1660,7 +1661,7 @@ func (m *Model) complete(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		return m, nil
 	case 'm':
 		if !m.stateKey(msg) {
-			m.say("no state for "+msg.String()+"; r ready, d draft, t todo, x skip", false)
+			m.say("no state for "+msg.String()+"; r ready, d draft, t todo, x skip, J later", false)
 
 			return m, nil
 		}
@@ -1857,6 +1858,8 @@ func (m *Model) stateOf(msg tea.KeyPressMsg) (string, bool) {
 		return artifact.StatusSkip, true
 	case key.Matches(msg, m.keys.Todo):
 		return artifact.StatusTodo, true
+	case key.Matches(msg, m.keys.Later):
+		return artifact.StatusLater, true
 	}
 
 	return "", false
@@ -2886,10 +2889,29 @@ func (m *Model) setStatus(status string) {
 	}
 
 	c := &m.review.Comments[i]
+	was := c.Status
 	c.Resolve = false
 	setState(c, status)
 
 	m.save(fmt.Sprintf("%s is %s", c.ID, status))
+	m.syncLater(c, was)
+}
+
+// syncLater keeps the follow-up list in step with a comment's state: setting
+// later writes its entry at once, and any other state removes it.
+func (m *Model) syncLater(c *artifact.Comment, was string) {
+	var err error
+
+	switch {
+	case c.Status == artifact.StatusLater:
+		err = later.Add(later.For(m.review, c, time.Now()))
+	case was == artifact.StatusLater:
+		err = later.Drop(later.IDFor(m.review, c.ID))
+	}
+
+	if err != nil {
+		m.say("the follow-up list: "+err.Error(), true)
+	}
 }
 
 // setState sets a status. Validation requires a reason for a skip, and refusing
@@ -3531,6 +3553,10 @@ func (m *Model) publishWord(blocked, one string) string {
 
 		if c.skip > 0 {
 			word += " · " + strconv.Itoa(c.skip) + " skipped"
+		}
+
+		if c.later > 0 {
+			word += " · " + strconv.Itoa(c.later) + " for later"
 		}
 
 		parts = append(parts, word+"  "+hintLine(events()))

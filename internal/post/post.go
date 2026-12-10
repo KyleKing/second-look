@@ -431,7 +431,7 @@ func dropPosted(
 	for i := range r.Comments {
 		c := r.Comments[i]
 		posted := sentIDs[c.ID] ||
-			(res.review != nil && c.InReplyTo == 0 && c.Status != artifact.StatusSkip)
+			(res.review != nil && c.InReplyTo == 0 && !c.Held())
 		if !posted {
 			kept = append(kept, c)
 		}
@@ -727,7 +727,7 @@ func resolveAfter(ctx context.Context, p Poster, threadID string, out io.Writer)
 func Summary(r *artifact.Review) string {
 	var comments, replies, resolved int
 
-	var skipped []string
+	var skipped, later []string
 
 	for i := range r.Comments {
 		c := &r.Comments[i]
@@ -735,6 +735,8 @@ func Summary(r *artifact.Review) string {
 		switch {
 		case c.Status == artifact.StatusSkip:
 			skipped = append(skipped, c.ID)
+		case c.Status == artifact.StatusLater:
+			later = append(later, c.ID)
 		case c.InReplyTo == 0:
 			comments++
 		default:
@@ -767,6 +769,10 @@ func Summary(r *artifact.Review) string {
 
 	for _, id := range skipped {
 		tail = append(tail, "skipped "+id)
+	}
+
+	for _, id := range later {
+		tail = append(tail, "later "+id)
 	}
 
 	if len(tail) > 0 {

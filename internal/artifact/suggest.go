@@ -75,7 +75,7 @@ func Drifted(comments []Comment, d *diff.Diff) map[string]bool {
 
 	for i := range comments {
 		c := &comments[i]
-		if c.InReplyTo != 0 || c.Status == StatusSkip || c.Anchor == "" {
+		if c.InReplyTo != 0 || c.Held() || c.Anchor == "" {
 			continue
 		}
 

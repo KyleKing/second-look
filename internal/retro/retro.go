@@ -14,9 +14,6 @@ import (
 	"github.com/kyleking/second-look/internal/threads"
 )
 
-// statusLater is the status of a comment held for after the review.
-const statusLater = "later"
-
 // What became of a staged comment.
 const (
 	Added     = "added"
@@ -131,7 +128,7 @@ func outcome(kind string, c *artifact.Comment) string {
 	switch {
 	case c.Status == artifact.StatusSkip:
 		return Skipped
-	case c.Status == statusLater:
+	case c.Status == artifact.StatusLater:
 		return Later
 	case kind == history.KindDiscarded:
 		return Discarded

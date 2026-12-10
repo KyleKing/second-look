@@ -662,7 +662,7 @@ func claim(byLine map[anchor][]int, placed []bool, p string, l diff.Line) {
 // make the outline the one view that cannot be trusted.
 func staged(r *artifact.Review, path string, ts []threads.Thread) string {
 	c := countFor(r, path, ts)
-	if n := c.ready + c.draft + c.todo; n > 0 {
+	if n := c.ready + c.draft + c.todo + c.later; n > 0 {
 		return plural(n, "comment")
 	}
 
@@ -765,7 +765,7 @@ func buildList(r *artifact.Review, d *diff.Diff, ts []threads.Thread, lay layout
 		})
 
 		for i := range r.Comments {
-			if onPath(&r.Comments[i], ts) != path || r.Comments[i].Status == artifact.StatusSkip {
+			if onPath(&r.Comments[i], ts) != path || r.Comments[i].Held() {
 				continue
 			}
 
@@ -848,6 +848,8 @@ func countFor(r *artifact.Review, path string, ts []threads.Thread) tally {
 			out.skip++
 		case artifact.StatusTodo:
 			out.todo++
+		case artifact.StatusLater:
+			out.later++
 		}
 	}
 
@@ -1059,7 +1061,7 @@ func live(r *artifact.Review, on []int) ([]int, []int) {
 	out, skipped := make([]int, 0, len(on)), []int{}
 
 	for _, c := range on {
-		if r.Comments[c].Status == artifact.StatusSkip {
+		if r.Comments[c].Held() {
 			skipped = append(skipped, c)
 
 			continue

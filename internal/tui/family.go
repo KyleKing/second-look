@@ -21,6 +21,7 @@ const (
 	actDraft        = "draft"
 	actSkip         = "skip"
 	actTodo         = "todo"
+	actLater        = "later"
 	actResolve      = "resolve"
 	actAgent        = "agent"
 	actTrouble      = "trouble"
@@ -46,7 +47,7 @@ const (
 // How many keys of their own the review and list mirrors carry, which their
 // slices are sized by.
 const (
-	reviewOwn = 29
+	reviewOwn = 30
 	listOwn   = 17
 )
 
@@ -92,11 +93,12 @@ func familyReview() []keys.Binding {
 		own(actNote, "E", "edit a note"),
 		own(actFixme, "F", "fixme into the source"),
 		own(actCheckout, "C", "check out"),
-		own(actState, "m", "a state, then r d t x"),
+		own(actState, "m", "a state, then r d t x J"),
 		own(actReady, "r", "ready"),
 		own(actDraft, "d", "draft"),
 		own(actSkip, "x", "skip"),
 		own(actTodo, "t", "todo"),
+		own(actLater, "J", "later, on the follow-up list"),
 		own(actResolve, "R", "resolve"),
 		own(actAgent, "T", "the agent"),
 		own(actTrouble, "X", "trouble"),

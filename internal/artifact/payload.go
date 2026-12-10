@@ -78,7 +78,7 @@ func (r *Review) Empty() bool {
 	}
 
 	for i := range r.Comments {
-		if r.Comments[i].Status != StatusSkip {
+		if !r.Comments[i].Held() {
 			return false
 		}
 	}
@@ -223,7 +223,7 @@ func (r *Review) postable() ([]Comment, []ReplyPayload, error) {
 
 	for i := range r.Comments {
 		c := &r.Comments[i]
-		if c.Status == StatusSkip {
+		if c.Held() {
 			continue
 		}
 		if c.InReplyTo != 0 {
