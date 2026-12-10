@@ -197,6 +197,15 @@ review, and takes it out of the file. It is for the finding that should not wait
 rest of the review: a build broken for everyone, a secret in a diff. The anchor guard runs
 first and the rest of the review stays staged. Ask before using it, the same as posting.
 
+## What came of your comments
+
+`second-look retro --json` sets each comment you staged against what the author posted:
+`staged_body`, the posted `body`, and an `outcome` of `unchanged`, `edited`, `skipped`,
+`later`, `added`, or `discarded`, with the thread's replies and whether it resolved. Read
+it before drafting for an author you have worked with, and treat an `edited` row as the
+author correcting how you write. Proposing a change to how you draft is fine. Applying it
+is the author's call.
+
 ## Editing on a later pass
 
 Reuse a comment's `id` and the edit replaces it; a new id appends a duplicate. Once the

@@ -39,6 +39,34 @@ func StateHome() (string, error) {
 	return filepath.Join(dir, "second-look"), nil
 }
 
+// HistoryHome holds the record of every review posted or discarded, across
+// repositories. It is hidden so the walk over the store's repositories never
+// reads it as one, and checkPart refuses a repository name that starts with a dot.
+func HistoryHome() (string, error) {
+	home, err := StateHome()
+	if err != nil {
+		return "", err
+	}
+
+	return filepath.Join(home, ".history"), nil
+}
+
+// HistoryDir is where one repository's records are kept under HistoryHome.
+func HistoryDir(host, owner, name string) (string, error) {
+	for _, part := range []string{host, owner, name} {
+		if err := checkPart(part); err != nil {
+			return "", err
+		}
+	}
+
+	home, err := HistoryHome()
+	if err != nil {
+		return "", err
+	}
+
+	return filepath.Join(home, host, owner, name), nil
+}
+
 func checkPart(part string) error {
 	if part == "" || part == "." || part == ".." ||
 		strings.ContainsAny(part, `/\`) || strings.HasPrefix(part, ".") {

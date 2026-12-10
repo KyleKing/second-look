@@ -650,7 +650,7 @@ func (s *reviewsScreen) discard(key string) (string, bool, error) {
 			continue
 		}
 
-		if err := prepared.Discard(&s.rows[i]); err != nil {
+		if err := discardKept(&s.rows[i]); err != nil {
 			return "", false, fmt.Errorf("discarding %s: %w", key, err)
 		}
 

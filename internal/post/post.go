@@ -389,7 +389,7 @@ func salvage(
 	}
 
 	if res.review != nil {
-		if err := writeRecord(rootOf(path), r, res.review.DatabaseID, res.review.ID, "review"); err != nil {
+		if err := writeRecord(rootOf(path), r, res.review.DatabaseID, res.review.ID, "review", ""); err != nil {
 			return fmt.Errorf("%w; writing the posted review's record failed too: %w", cause, err)
 		}
 	}
@@ -454,11 +454,11 @@ func dropPosted(
 // never was.
 func recordPosted(root string, r *artifact.Review, res *outcome) error {
 	if res.review != nil {
-		return writeRecord(root, r, res.review.DatabaseID, res.review.ID, "review")
+		return writeRecord(root, r, res.review.DatabaseID, res.review.ID, "review", "")
 	}
 
 	for _, rp := range res.replies {
-		if err := writeRecord(root, r, rp.databaseID, rp.nodeID, "comment"); err != nil {
+		if err := writeRecord(root, r, rp.databaseID, rp.nodeID, "comment", rp.stagedID); err != nil {
 			return fmt.Errorf("reply %s posted as comment %d: %w", rp.stagedID, rp.databaseID, err)
 		}
 	}
@@ -517,7 +517,7 @@ func One(ctx context.Context, p Poster, path string, r *artifact.Review, id stri
 		}
 	}
 
-	if err := writeRecord(rootOf(path), r, postedID, nodeID, kind); err != nil {
+	if err := writeRecord(rootOf(path), r, postedID, nodeID, kind, id); err != nil {
 		return fmt.Errorf("the comment posted; writing its record: %w", err)
 	}
 

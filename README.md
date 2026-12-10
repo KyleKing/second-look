@@ -109,6 +109,7 @@ second-look inbox                    # the queue of pull requests waiting on you
 second-look 10                       # review #10 in this repository
 second-look kyleking/second-look#10  # or any pull request, no clone needed
 second-look local                    # review your own unpushed change before it goes up
+second-look retro --since 30d        # what an agent staged against what you posted, and what the threads did
 ```
 
 `second-look local` takes a jj revset with `-r` or a git range with `--range`. Here it reads this repository's own commit 8cc3241, and `gc` asks gopls for the call graph around a function.

@@ -196,6 +196,7 @@ func run(ctx context.Context, args []string, stdin io.Reader, stdout io.Writer) 
 		"journal":  func() error { return journalCmd(args[1:], stdout) },
 		"keys":     func() error { return keysCmd(args[1:], stdout) },
 		"gc":       func() error { return gcCmd(ctx, args[1:], stdout) },
+		"retro":    func() error { return retroCmd(ctx, args[1:], stdout) },
 		"skill":    func() error { return skillCmd(args[1:], stdout) },
 	}
 
@@ -1944,7 +1945,7 @@ func gcCmd(ctx context.Context, args []string, stdout io.Writer) error {
 			continue
 		}
 
-		if err := prepared.Discard(r); err != nil {
+		if err := discardKept(r); err != nil {
 			return fmt.Errorf("dropping %s: %w", where, err)
 		}
 

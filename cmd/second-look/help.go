@@ -23,6 +23,7 @@ const shortHelp = `second-look — prepare a code review locally, then post it i
   second-look threads              conversations that moved since you looked
   second-look reviews              what is staged locally, in the store
   second-look gc                   drop reviews for merged or closed PRs, sweep caches
+  second-look retro [<pr>]         what was staged against what posted, and what came of it
   second-look status               one line of what the queue holds, for a prompt
   second-look journal              read the usage journal back: keys, waits, sittings
   second-look keys                 which keys you use, never use, or press for nothing
@@ -422,6 +423,22 @@ NAMING A PULL REQUEST
       nothing. --stale also drops a review that holds nothing postable -- only
       drafts, skips, and no body -- and has sat untouched for a month, which is
       a draft abandoned rather than work in progress.
+
+  second-look retro [<pr>] [--since 30d] [--json]
+      Set what an agent staged against what you posted, for every review in the
+      window (30 days by default, in h, d, or w), across repositories. Each
+      comment comes back with staged_body, the posted body, and an outcome:
+      unchanged, edited, skipped, later, added (written in the screen, so there
+      was no staged body), or discarded (the review it sat in was thrown away
+      unposted, by d in the reviews screen or by gc). It carries skip_reason,
+      note, and turn, and for a comment that posted, the replies on its thread
+      and whether the thread was resolved, which it reads from GitHub with one
+      GraphQL query per pull request. A pull request GitHub will not answer for
+      is marked unread and fails the run rather than passing as quiet.
+
+      The records are written when a review posts and when one is discarded,
+      under the user config directory, so the window reaches reviews staged in
+      any checkout or none.
 
   second-look status
       Print one line of what the queues hold: unread conversations, staged

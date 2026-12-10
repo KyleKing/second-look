@@ -220,6 +220,11 @@ func TestGC(t *testing.T) {
 			t.Errorf("%s is still on disk: %v", path, err)
 		}
 	}
+
+	res = runCLI(t, s, dir, "retro", "--json")
+	if res.code != 0 || !strings.Contains(res.stdout, `"outcome": "discarded"`) {
+		t.Errorf("the swept review left no discarded record: code %d\n%s%s", res.code, res.stdout, res.stderr)
+	}
 }
 
 // gc lives on the queue as the g chord, and the queue gives the terminal back
