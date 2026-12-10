@@ -16,7 +16,6 @@ line = 30
 side = "RIGHT"
 body = "A prompt reads this every few seconds; an age older than a day should round up, not down."
 anchor = "	return fmt.Sprintf(\"%dm\", int(d.Minutes()))"
-severity = "minor"
 status = "ready"
 
 [[comment]]
@@ -26,7 +25,6 @@ line = 44
 side = "RIGHT"
 body = "Two shells writing at once lose a mark; read the file back and merge before writing."
 anchor = "	return os.WriteFile(path, body, 0o600)"
-severity = "major"
 status = "draft"
 
 [[comment]]
@@ -36,5 +34,4 @@ line = 9
 side = "RIGHT"
 body = "Counts is a better name than Status for a file a prompt reads."
 anchor = "type Status struct {"
-severity = "minor"
 status = "ready"

@@ -142,7 +142,7 @@ NAMING A PULL REQUEST
       content rather than its position, so a force-push that does not touch a
       hunk leaves it read.
 
-      i then a severity (b, m, n, t, or ?) writes a new comment on the line, and
+      i writes a new comment on the line, and
       i on an open thread writes the answer to it. e edits what is already
       there: a staged comment, and the review's own body and note, which are
       rows the cursor lands on. Both open an editor in the frame, over the
@@ -539,7 +539,6 @@ BATCH SHAPE (stdin to second-look comment add)
         "body":     "the exact text to post",
         "in_reply_to": 0,
         "note":     "why this comment exists: evidence, the command that proved it",
-        "severity": "blocker | major | minor | nit | question",
         "status":   "ready | draft | todo | skip, and ready is held as draft",
         "skip_reason": "required when status is skip",
         "turn":     [{"author": "who is speaking", "body": "what they said"}]
@@ -556,7 +555,7 @@ WHAT POSTS
 WHAT STAYS LOCAL
 
   review:   note
-  comment:  id, anchor, note, severity, status, skip_reason, turn
+  comment:  id, anchor, note, status, skip_reason, turn
 
   A skipped comment is never posted and stays in the file, so a finding that was
   considered and declined reads as considered rather than forgotten.

@@ -128,7 +128,7 @@ func TestComparingAgainstARoundSaysWhichTodosWereAnswered(t *testing.T) {
 		})
 		review.Comments = append(review.Comments, artifact.Comment{
 			ID: "reply-" + strconv.FormatInt(id, 10), Path: "a.go", Side: artifact.SideRight, Line: tc.line,
-			InReplyTo: id, Severity: "major", Status: artifact.StatusTodo, Body: "will fix",
+			InReplyTo: id, Status: artifact.StatusTodo, Body: "will fix",
 		})
 	}
 

@@ -1007,6 +1007,8 @@ func commentCmd(ctx context.Context, args []string, stdin io.Reader, stdout io.W
 		return fmt.Errorf("reading the batch: %w", err)
 	}
 
+	(&artifact.Review{Comments: b.Comments}).DropLegacySeverity()
+
 	if b.Note != "" {
 		r.Note = b.Note
 	}

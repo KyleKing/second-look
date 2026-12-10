@@ -123,8 +123,7 @@ proposal about someone else's code, and the author rules on each one.
 considered and declined, which is worth more than deleting it: it reads as considered
 rather than missed.
 
-`severity` is blocker, major, minor, nit, or question. It orders what the user reads
-first.
+A comment that is a nit starts its body with `Nit: `, so its author can read it.
 
 ## Work handed back to you
 

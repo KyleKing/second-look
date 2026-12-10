@@ -18,5 +18,4 @@ line = 19
 side = "RIGHT"
 anchor = "\t\treturn 0, err"
 body = "Agreed with the bot on this one. Wrapping with the path."
-severity = "major"
 status = "ready"

@@ -78,7 +78,7 @@ func TestInboxJSONCarriesTheSizeAndTheTriageOrder(t *testing.T) {
 	staged := fmt.Sprintf("version = 1\nhost = 'github.com'\nowner = 'kyleking'\n"+
 		"repo = 'gh-sweep'\nnumber = 102\nhead_sha = '%s'\n"+
 		"[[comment]]\nid = 'c1'\npath = 'a.go'\nline = 3\nside = 'RIGHT'\n"+
-		"status = 'ready'\nseverity = 'nit'\nbody = 'name it'\n", sha)
+		"status = 'ready'\nbody = 'name it'\n", sha)
 
 	write(t, artifact.Path(root, 102), []byte(staged))
 

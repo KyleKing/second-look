@@ -465,15 +465,11 @@ func titled(c *artifact.Comment, inThread bool) string {
 	return strings.Join(commentParts(c, inThread), " · ")
 }
 
-// commentParts is a title's pieces apart from who wrote it: the state, how
-// much it matters, and what it answers. InThread drops the "reply to" a card
+// commentParts is a title's pieces apart from who wrote it: the state
+// and what it answers. InThread drops the "reply to" a card
 // inside its thread no longer has to say.
 func commentParts(c *artifact.Comment, inThread bool) []string {
 	parts := []string{statusGlyph(c.Status) + " " + c.Status}
-
-	if c.Severity != "" {
-		parts = append(parts, c.Severity)
-	}
 
 	if c.InReplyTo != 0 && !inThread {
 		parts = append(parts, fmt.Sprintf("reply to %d", c.InReplyTo))

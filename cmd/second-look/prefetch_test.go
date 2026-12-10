@@ -104,7 +104,7 @@ func TestPruningTakesTheQueuesOwnGuessesAndNothingElse(t *testing.T) {
 	stageFile(t, store, 1, nil)
 	stageFile(t, store, 2, []artifact.Comment{{
 		ID: "c1", Path: "a.go", Side: artifact.SideRight, Line: 1,
-		Body: "a finding", Severity: "major", Status: artifact.StatusReady,
+		Body: "a finding", Status: artifact.StatusReady,
 	}})
 
 	s := &inboxScreen{

@@ -17,7 +17,6 @@ body = "@watch-doggo will fix: wrap the error with the path."
 in_reply_to = 4100000001
 thread_id = "PRRT_demo_wrap"
 origin = "claude"
-severity = "blocker"
 status = "todo"
 
 [[comment]]
@@ -29,7 +28,6 @@ body = "will fix: return the failure with the offending line in the message."
 in_reply_to = 4100000002
 thread_id = "PRRT_demo_skip"
 origin = "claude"
-severity = "major"
 status = "todo"
 
 [[comment]]
@@ -42,7 +40,6 @@ in_reply_to = 4100000003
 thread_id = "PRRT_demo_split"
 resolve = true
 origin = "claude"
-severity = "nit"
 status = "ready"
 
 [[comment]]
@@ -54,5 +51,4 @@ body = "Hours. I will say so in the file header."
 in_reply_to = 4100000004
 thread_id = "PRRT_demo_units"
 origin = "claude"
-severity = "question"
 status = "ready"

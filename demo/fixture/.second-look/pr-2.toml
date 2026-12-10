@@ -16,7 +16,6 @@ side = "RIGHT"
 body = "This returns os.ReadFile's error with no context, so the caller sees a bare `no such file or directory` and cannot tell which budget failed. Wrap it: `fmt.Errorf(\"reading %s: %w\", path, err)`."
 anchor = "        return 0, err"
 note = "Matches the wrapping rule in AGENTS.md.\nRan: go vet ./... -> clean, so nothing else catches this.\nThe caller prints the error unwrapped."
-severity = "major"
 status = "draft"
 
 [[comment]]
@@ -27,5 +26,4 @@ side = "RIGHT"
 body = "A line that does not parse is skipped silently, so a typo reads as a smaller total."
 anchor = "            continue"
 note = "short note"
-severity = "minor"
 status = "draft"

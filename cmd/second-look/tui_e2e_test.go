@@ -723,6 +723,42 @@ func TestReviewScreenMarksHunksRead(t *testing.T) {
 	}
 }
 
+// i opens the comment editor on the line under the cursor with no key between,
+// .
+func TestReviewScreenWritesACommentFromOneKey(t *testing.T) {
+	t.Parallel()
+
+	dir, sha := scratchRepo(t, headBranch)
+	s := ghcassette.Replay(t, withCommits(t, openCassette(t, sha)))
+	seedReview(t, dir, sha)
+
+	sc := openReview(t, s, dir, "2")
+	sc.await("testdata/fixture/sample.go")
+
+	sc.press("]u")
+	sc.press("jj")
+	sc.press("i")
+	sc.await("a comment on")
+	sc.press("name it")
+	sc.press("\r")
+	sc.await("mine-1")
+	sc.press("q")
+
+	if code := sc.wait(); code != 0 {
+		t.Fatalf("the screen exited %d:\n%s", code, sc.text())
+	}
+
+	r, err := artifact.Load(artifact.Path(stored(t, dir), 2))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	c := r.Find("mine-1")
+	if c == nil || c.Body != "name it" {
+		t.Errorf("the comment written in the screen is %+v", c)
+	}
+}
+
 // Attaching evidence is the flow the schema's local note exists for: run the
 // code under review, come back, and what it printed is on the comment. The
 // shell runs on a real pty in the pane, which is why this is a pty test.

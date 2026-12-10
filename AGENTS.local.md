@@ -112,7 +112,7 @@ which is the only format `go tool covdata merge` takes.
 `mise run demo` builds the binary, runs every `demo/*.tape` through VHS, and shrinks each
 clip with ffmpeg. Each tape but `stills.tape` is one short clip of one task, written to
 `docs/images/<tape>.gif` and placed beside the README section it shows: `queue` (the inbox),
-`judge` (a verdict, `i` with a severity, `P` then `r`), `read` (the outline, space, `]u`),
+`judge` (a verdict, `i`, `P` then `r`), `read` (the outline, space, `]u`),
 `views` (`H` rounds, `]r`, `\\` views), and `local`. `stills.tape` writes
 `docs/images/outline.png` and `docs/images/calls.png`. Every clip but `local` drives
 `demo/scene.sh`, which puts `demo/forge/gh` ahead of the real one. That stand-in answers from

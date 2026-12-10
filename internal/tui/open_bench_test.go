@@ -55,8 +55,8 @@ func review(b *testing.B, files, lines int) (*artifact.Review, *diff.Diff) {
 		if f%2 == 0 {
 			comments = append(comments, artifact.Comment{
 				ID: path, Path: path, Line: 1, Side: artifact.SideRight,
-				Body:     strings.Repeat("a sentence about this line that runs on a while. ", 6),
-				Severity: "major", Status: artifact.StatusReady,
+				Body:   strings.Repeat("a sentence about this line that runs on a while. ", 6),
+				Status: artifact.StatusReady,
 			})
 		}
 	}

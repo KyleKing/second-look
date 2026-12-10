@@ -1,5 +1,5 @@
 # The README's judge clip: a bot's finding ruled todo with the reply drafted,
-# a new comment with its severity, and the review published with request
+# a new comment, and the review published with request
 # changes. `mise run demo` builds ./second-look and runs every demo/*.tape. It
 # drives demo/scene.sh, which seeds a stand-in gh, so recording needs no
 # network, no auth, and touches no real review.
@@ -31,15 +31,13 @@ Sleep 1s
 Type "t"
 Sleep 2200ms
 
-# i on a line, then the severity, opens a comment in place. It is a vim field:
+# i on a line opens a comment in place. It is a vim field:
 # esc to normal mode, ciw rewords the first word, and enter keeps it from any
 # mode.
 Type@70ms "jjjjjjjjjj"
 Sleep 600ms
 Type "i"
 Sleep 1300ms
-Type "n"
-Sleep 600ms
 Type@45ms "Name the line in the error."
 Sleep 700ms
 Escape

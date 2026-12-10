@@ -22,7 +22,6 @@ var (
 	ErrNotARepoName   = errors.New("not an owner/name a directory can be named for")
 	ErrNotASHA        = errors.New("not a commit sha")
 	ErrResolve        = errors.New("resolve belongs to a ready reply that carries its thread_id")
-	ErrSeverity       = errors.New("severity is not one of blocker, major, minor, nit, question")
 	ErrSide           = errors.New("side is not RIGHT or LEFT")
 	ErrSpansHunks     = errors.New("a comment cannot span two hunks; GitHub refuses it")
 	ErrStartLine      = errors.New("start_line is after line")

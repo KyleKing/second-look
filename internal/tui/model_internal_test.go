@@ -251,7 +251,7 @@ func checkTheAgentPaneTicksOnlyWhileATurnIsOut(t *testing.T) {
 }
 
 // A card's notes and turns read one step under its prose, and its head at the
-// severity a card of its own would carry.
+// prose.
 func checkACardsInnerRowsReadInTheirOwnFace(t *testing.T) {
 	t.Helper()
 

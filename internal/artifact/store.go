@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 
 	"github.com/pelletier/go-toml/v2"
 )
@@ -126,11 +127,30 @@ func Load(path string) (*Review, error) {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
 
+	r.DropLegacySeverity()
+
 	if err := r.Validate(); err != nil {
 		return nil, fmt.Errorf("%s:\n%w", path, err)
 	}
 
 	return &r, nil
+}
+
+var warnSeverity sync.Once
+
+// DropLegacySeverity clears the removed severity key from every comment and warns once per process.
+func (r *Review) DropLegacySeverity() {
+	for i := range r.Comments {
+		if r.Comments[i].LegacySeverity == "" {
+			continue
+		}
+
+		r.Comments[i].LegacySeverity = ""
+
+		warnSeverity.Do(func() {
+			fmt.Fprintln(os.Stderr, "second-look: severity is no longer kept and was dropped; write Nit: in the body")
+		})
+	}
 }
 
 // LoadOrNew reads a review, or returns an empty one when the file is not there

@@ -130,8 +130,9 @@ type Comment struct {
 	// its author saves an edit. It is local, so it never posts.
 	Origin string `json:"origin,omitempty" toml:"origin,omitempty"`
 
-	// Severity ranks the comment in the TUI and orders what to read first.
-	Severity string `json:"severity" toml:"severity"`
+	// LegacySeverity only lets a file written before severity was removed parse.
+	// Delete it, DropLegacySeverity, and the Load call once no staged or posted file carries the key.
+	LegacySeverity string `json:"severity,omitempty" toml:"severity,omitempty"`
 
 	// Status gates posting. A draft blocks the submit rather than posting or
 	// vanishing, a todo blocks it unless it is a reply (an agent still owes
@@ -186,7 +187,6 @@ var (
 	validStatus = map[string]bool{StatusReady: true, StatusDraft: true, StatusSkip: true, StatusTodo: true}
 	validEvent  = map[string]bool{EventComment: true, EventApprove: true, EventRequestChanges: true}
 	validSide   = map[string]bool{SideRight: true, SideLeft: true}
-	validSev    = map[string]bool{"blocker": true, "major": true, "minor": true, "nit": true, "question": true}
 )
 
 // Validate reports every problem at once, so a rejected batch tells the agent
@@ -267,9 +267,6 @@ func (c *Comment) validate(where string) []error {
 	}
 	if c.Status == StatusSkip && c.SkipReason == "" {
 		errs = append(errs, fmt.Errorf("%s: %w", where, ErrNoSkipReason))
-	}
-	if c.Severity != "" && !validSev[c.Severity] {
-		errs = append(errs, fmt.Errorf("%s: %w: %q", where, ErrSeverity, c.Severity))
 	}
 
 	errs = append(errs, c.validateTurns(where)...)

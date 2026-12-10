@@ -40,7 +40,7 @@ func (m *Model) suggest() tea.Cmd {
 		return nil
 	}
 
-	fresh := &staging{path: r.path, side: artifact.SideRight, line: line, start: start, severity: question}
+	fresh := &staging{path: r.path, side: artifact.SideRight, line: line, start: start}
 
 	title := "suggest a replacement for " + rangeWord(r.path, from, line)
 
@@ -65,7 +65,7 @@ func (m *Model) stageSuggestion(msg editedMsg) {
 		ID: m.freeID(), Path: f.path, Side: f.side, Line: f.line,
 		StartLine: f.start, StartSide: startSide(f),
 		Body: artifact.Suggest(msg.body), Anchor: text,
-		Severity: f.severity, Status: artifact.StatusReady,
+		Status: artifact.StatusReady,
 	}
 
 	if err := artifact.CheckSuggestion(&c, m.diff); err != nil {

@@ -11,36 +11,14 @@ import (
 	"github.com/kyleking/second-look/internal/local"
 )
 
-// severities are what the second key of the a chord can say a new comment is.
-// A comment written here is ranked the way an agent's is, because the ranking
-// is what orders which findings get read first.
-//
-// A question is the one severity not keyed by its own first letter, because
-// every chord takes q as its cancel and a second key that quietly means two
-// things is worse than an odd one.
-func severities() [][2]string {
-	return [][2]string{
-		{"b", "blocker"},
-		{"m", "major"},
-		{"n", "minor"},
-		{"t", "nit"},
-		{"?", question},
-	}
-}
-
-// question is the severity of a comment that asks rather than tells, which is
-// what a reply staged from a thread is and what the a chord's q writes.
-const question = "question"
-
-// staging is a comment being written for the first time: where it lands and how
-// it is ranked, both settled before the editor opens so the buffer that comes
-// back needs nothing asked of it.
+// staging is a comment being written for the first time: where it lands,
+// settled before the editor opens so the buffer that comes back needs nothing
+// asked of it.
 type staging struct {
-	path     string
-	side     string
-	severity string
-	line     int
-	start    int
+	path  string
+	side  string
+	line  int
+	start int
 	// marker sends the buffer into the source as a [TODO: line rather than
 	// into the review as a comment — a note the code itself carries.
 	marker bool
@@ -70,10 +48,7 @@ func (m *Model) askWrite() tea.Cmd {
 		return nil
 	}
 
-	m.pending = 'i'
-	m.say(m.chord("i", severities()), false)
-
-	return nil
+	return m.writeHere()
 }
 
 // onFileHead reports whether the cursor rests on a file's own heading inside
@@ -106,24 +81,9 @@ func (m *Model) firstCodeOf(path string) (diff.Line, bool) {
 	return diff.Line{}, false
 }
 
-// writeAs answers the second key of the i chord and opens the editor on the
-// line the cursor is standing on, or the file's first changed line where the
-// cursor stood on its heading instead.
-func (m *Model) writeAs(msg tea.KeyPressMsg) tea.Cmd {
-	var severity string
-
-	for _, s := range severities() {
-		if s[0] == msg.String() {
-			severity = s[1]
-		}
-	}
-
-	if severity == "" {
-		m.say("no severity for "+msg.String()+"; "+hintLine(severities()), false)
-
-		return nil
-	}
-
+// writeHere opens the editor on the line the cursor is standing on, or the
+// file's first changed line where the cursor stood on its heading instead.
+func (m *Model) writeHere() tea.Cmd {
 	r := m.screen.rows[m.cursor]
 	onFile := r.kind == rowFile
 	fallback := r.line
@@ -141,11 +101,11 @@ func (m *Model) writeAs(msg tea.KeyPressMsg) tea.Cmd {
 
 	start, line, side := m.takeRange(fallback, r.path)
 
-	fresh := &staging{path: r.path, side: side, line: line, start: start, severity: severity}
+	fresh := &staging{path: r.path, side: side, line: line, start: start}
 
-	title := fmt.Sprintf("a %s comment on %s", severity, rangeWord(r.path, firstOf(start, line), line))
+	title := "a comment on " + rangeWord(r.path, firstOf(start, line), line)
 	if onFile {
-		title = fmt.Sprintf("a %s comment on %s, the file", severity, r.path)
+		title = "a comment on " + r.path + ", the file"
 	}
 
 	return m.beginEdit(title, "", editedMsg{index: noComment, replyTo: -1, fresh: fresh})
@@ -261,7 +221,7 @@ func (m *Model) stageNew(msg editedMsg) {
 	c := artifact.Comment{
 		ID: m.freeID(), Path: f.path, Side: f.side, Line: f.line, Body: msg.body,
 		StartLine: f.start, StartSide: startSide(f), Anchor: text,
-		Severity: f.severity, Status: artifact.StatusReady,
+		Status: artifact.StatusReady,
 	}
 
 	m.review.Upsert(c)

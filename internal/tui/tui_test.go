@@ -56,7 +56,7 @@ func plain(s string) string { return ansi.ReplaceAllString(s, "") }
 func comment(id, path, side string, line int, body string) artifact.Comment {
 	return artifact.Comment{
 		ID: id, Path: path, Side: side, Line: line, Body: body,
-		Severity: "major", Status: artifact.StatusReady,
+		Status: artifact.StatusReady,
 	}
 }
 
@@ -2679,14 +2679,8 @@ func TestWritingANewCommentOnTheLineUnderTheCursor(t *testing.T) {
 
 	press(t, m, tea.KeyPressMsg{Code: 'i', Text: "i"})
 
-	if got := plain(m.Frame()); !strings.Contains(got, "b blocker") {
-		t.Fatalf("a did not offer a severity:\n%s", got)
-	}
-
-	press(t, m, tea.KeyPressMsg{Code: 'm', Text: "m"})
-
 	frame := plain(m.Frame())
-	if !strings.Contains(frame, "a major comment on") {
+	if !strings.Contains(frame, "a comment on") {
 		t.Fatalf("the editor did not open on the line:\n%s", frame)
 	}
 
@@ -2705,7 +2699,7 @@ func TestWritingANewCommentOnTheLineUnderTheCursor(t *testing.T) {
 	}
 
 	c := saved.Comments[0]
-	if c.ID != "mine-1" || c.Body != "this can fail" || c.Severity != "major" {
+	if c.ID != "mine-1" || c.Body != "this can fail" {
 		t.Errorf("staged %+v", c)
 	}
 
@@ -3187,7 +3181,7 @@ func TestTheCodeViewShowsTheFileThatResults(t *testing.T) {
 
 	// A comment stands as one row until it is asked for, so four on one hunk
 	// do not bury the code they are about.
-	if !strings.Contains(frame, "╶─ ▸ ● ready · major · 1 line ─╴") {
+	if !strings.Contains(frame, "╶─ ▸ ● ready · 1 line ─╴") {
 		t.Fatalf("the comment is not folded to a marker:\n%s", frame)
 	}
 

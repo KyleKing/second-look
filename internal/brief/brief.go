@@ -250,12 +250,7 @@ func anchorOf(path string, ln diff.Line) anchor {
 }
 
 func mark(c *artifact.Comment) string {
-	out := c.ID + "  " + c.Status
-	if c.Severity != "" {
-		out = c.ID + "  " + c.Severity + "/" + c.Status
-	}
-
-	return out
+	return c.ID + "  " + c.Status
 }
 
 func where(c *artifact.Comment) string {

@@ -271,12 +271,10 @@ func triaged(t *testing.T) *tui.Model {
 
 	draft := comment("draft", parsed, artifact.SideRight, 14, "Is first still 1 after the change?")
 	draft.Status = artifact.StatusDraft
-	draft.Severity = "question"
 	draft.Note = "Unverified: I have not read the caller."
 
 	skipped := comment("skipped", "internal/vcs/git.go", artifact.SideRight, 201, "Rename this to headSHA.")
 	skipped.Status = artifact.StatusSkip
-	skipped.Severity = "nit"
 	skipped.SkipReason = "Out of scope for this change."
 
 	m, _ := fixture(t, ready, draft, skipped)

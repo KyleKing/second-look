@@ -14,7 +14,6 @@ line = 16
 side = "RIGHT"
 body = "Every caller now has to pass the head it read. Is there a caller outside cmd/app that still has only the number, and would it compile against this signature without anyone noticing the cache went cold?"
 anchor = "func KeyFor(repo, head string) Key {"
-severity = "question"
 status = "draft"
 origin = "claude-code"
 

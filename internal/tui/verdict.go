@@ -188,7 +188,7 @@ func (m *Model) judge(t int, v verdict) tea.Cmd {
 	if i < 0 {
 		m.review.Upsert(artifact.Comment{
 			ID: replyID(th.ReplyTo()), Path: th.Path, Side: th.Side, Line: th.Line,
-			InReplyTo: th.ReplyTo(), ThreadID: th.ID, Severity: question,
+			InReplyTo: th.ReplyTo(), ThreadID: th.ID,
 		})
 		i = len(m.review.Comments) - 1
 	}

@@ -107,14 +107,14 @@ func TestTodoIsItsOwnState(t *testing.T) {
 	m, _ := fixture(t, comment("c1", parsed, artifact.SideRight, 15, "the finding"))
 	m.Update(tea.WindowSizeMsg{Width: 120, Height: 40})
 
-	onto(t, m, "· major")
+	onto(t, m, "● ready")
 
 	press(t, m, tea.KeyPressMsg{Code: 'm', Text: "m"})
 	press(t, m, tea.KeyPressMsg{Code: 't', Text: "t"})
 
 	frame := plain(m.Frame())
 
-	if !strings.Contains(frame, "todo · major") {
+	if !strings.Contains(frame, "◑ todo") {
 		t.Errorf("the todo state is missing after m t:\n%s", frame)
 	}
 }

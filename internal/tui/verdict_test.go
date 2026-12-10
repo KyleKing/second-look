@@ -114,7 +114,7 @@ func TestAVerdictOnAThreadStagesItsReply(t *testing.T) {
 
 	typed := artifact.Comment{
 		ID: "reply-1500", Path: parsed, Side: artifact.SideRight, Line: 15, InReplyTo: 1500,
-		Body: "typed by me", Severity: "question", Status: artifact.StatusDraft,
+		Body: "typed by me", Status: artifact.StatusDraft,
 	}
 
 	for _, tt := range []verdictCase{

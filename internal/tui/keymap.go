@@ -361,7 +361,7 @@ func helpTree(rounds [][2]string) []keyhint.Hint {
 		{Key: "r/d/t/x", What: "a state on the comment or thread here: ready, draft, todo, skip"},
 		{Key: "m", What: "a state, the same as the bare letter", Kids: asHints(states())},
 		{What: "writing", Head: true},
-		{Key: "i", What: "a comment, or on a thread a reply", Kids: asHints(severities())},
+		{Key: "i", What: "a comment, or on a thread a reply"},
 		{What: "on a file's heading it is about the file, anchored to its first line"},
 		{Key: "s", What: "a suggestion"},
 		{Key: "v/V", What: "a range"},

@@ -508,7 +508,7 @@ func (m *Model) cardHints(r row) []keyhint.Hint {
 }
 
 // canWrite reports whether e has anything to write here, which is everything
-// but a line of the diff: a new comment on one of those is i then a severity.
+// but a line of the diff: a new comment on one of those is i.
 func (m *Model) canWrite() bool {
 	return m.currentThread() >= 0 || m.current() != noComment
 }
@@ -933,7 +933,7 @@ func (m *Model) commentRow(r row) (string, lipgloss.Style) {
 		return text, m.styles.rail.Bold(true)
 	}
 
-	return text, m.styles.forSeverity(m.review.Comments[r.comment].Severity)
+	return text, m.styles.subtitle
 }
 
 // readMark says whether a hunk has been read. It is a glyph rather than a color

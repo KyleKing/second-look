@@ -3,7 +3,6 @@ package tui
 import (
 	"fmt"
 	"image/color"
-	"sort"
 	"strings"
 	"time"
 
@@ -351,16 +350,6 @@ func Readings() []Reading {
 	add("card title on the fill", st.rail.GetForeground(), fill)
 	add("card body on the fill", st.body.GetForeground(), fill)
 	add("agent code on its cell", st.code.GetForeground(), st.code.GetBackground())
-
-	names := make([]string, 0, len(st.severity))
-	for name := range st.severity {
-		names = append(names, name)
-	}
-	sort.Strings(names)
-
-	for _, name := range names {
-		add(name+" on the fill", st.severity[name].GetForeground(), fill)
-	}
 
 	return out
 }

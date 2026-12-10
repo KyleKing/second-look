@@ -1636,10 +1636,6 @@ func (m *Model) complete(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		cmd := m.zedKey(prefix, msg)
 
 		return m, cmd
-	case 'i':
-		cmd := m.writeAs(msg)
-
-		return m, cmd
 	case 'P':
 		return m.publishAs(msg)
 	case 'b':
@@ -3351,7 +3347,7 @@ func (m *Model) stageReply(msg editedMsg) {
 
 	m.review.Upsert(artifact.Comment{
 		ID: id, Path: t.Path, Side: t.Side, Line: t.Line,
-		InReplyTo: t.ReplyTo(), ThreadID: t.ID, Body: msg.body, Severity: question, Status: artifact.StatusReady,
+		InReplyTo: t.ReplyTo(), ThreadID: t.ID, Body: msg.body, Status: artifact.StatusReady,
 	})
 
 	m.save(fmt.Sprintf("reply to %d staged, ready to post", t.ReplyTo()))

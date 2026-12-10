@@ -109,7 +109,6 @@ var leaderKids = map[string]func() [][2]string{
 	"Publish":  publishObjects,
 	"React":    reactObjects,
 	"State":    states,
-	"Write":    severities,
 }
 
 // reviewBindings is every binding the diff answers directly: the ones another

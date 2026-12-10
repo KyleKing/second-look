@@ -32,7 +32,6 @@ side = "RIGHT"
 body = "will fix: wrap the error with the path."
 in_reply_to = 4100000001
 thread_id = "PRRT_demo_wrap"
-severity = "blocker"
 status = "todo"
 
 [[comment]]
@@ -43,7 +42,6 @@ side = "RIGHT"
 body = "will fix: return the failure with the offending line in the message."
 in_reply_to = 4100000002
 thread_id = "PRRT_demo_skip"
-severity = "major"
 status = "todo"
 
 [[comment]]
@@ -54,5 +52,4 @@ side = "RIGHT"
 body = "will fix: use strings.Split and keep the trailing empty line."
 in_reply_to = 4100000003
 thread_id = "PRRT_demo_split"
-severity = "nit"
 status = "todo"

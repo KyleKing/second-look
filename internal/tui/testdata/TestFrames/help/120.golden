@@ -1,19 +1,19 @@
 
   jj-diff#42                                                                                                 file   4%
   vcs ●───────────────────────────────────────────────────────────────────────────────────────────────────────────┊─  
-                                                       ╭─ keys · 118 of 118 ─────────────────────────────────────────╮
+                                                       ╭─ keys · 114 of 114 ─────────────────────────────────────────╮
   ▌    ▾ internal/vcs/diff.go  +2 -1                   │ a key explains itself · / filters                           │
          ▾ func Parse(r io.Reader) ([]Hunk, error) { ──│ ── moving ───────────────────────────────────────────────── │
     14       first := 1                                │ ▌ j/k        a line                                         │
                                                        │   ctrl+d/u   half a page                                    │
-         ╭─ ◐ draft · question ────────────────────────│   ctrl+e/y   scroll a line                                  │
+         ╭─ ◐ draft ───────────────────────────────────│   ctrl+e/y   scroll a line                                  │
          │ Is first still 1 after the change?          │   gg/G       the ends                                       │
          │ note  Unverified: I have not read the caller│   n/N        the same, or back                              │
          ╰─ e edit · r ready · d draft · t todo · x ski│   ctrl+o/i   back and forward through jumps                 │
                                                        │   .          the last change                                │
     15 +     lines, err := split(r)                    │   tab        what wants a decision                          │
                                                        │   shift+tab  and back                                       │
-         ╭─ ● ready · major ───────────────────────────│   /          search                                         │
+         ╭─ ● ready ───────────────────────────────────│   /          search                                         │
          │ split can fail now, so this has to check err│ ── moving · j/k  a line ─────────────────────────────────── │
          ╰─ e edit · r ready · d draft · t todo · x ski│ shift+up/down do the same                                   │
                                                        │ tab goes forward too once ctrl+o has left a place ahead     │

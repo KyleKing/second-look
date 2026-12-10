@@ -38,10 +38,10 @@ func review() *artifact.Review {
 		Comments: []artifact.Comment{{
 			ID: "wrap", Path: "pkg/read.go", Line: 4, Side: artifact.SideRight,
 			Body: "This drops the error.", Note: "ran the suite",
-			Severity: "major", Status: artifact.StatusReady,
+			Status: artifact.StatusReady,
 		}, {
 			ID: "gone", Path: "pkg/read.go", Line: 3, Side: artifact.SideLeft,
-			Body: "Why did this go?", Severity: "question", Status: artifact.StatusDraft,
+			Body: "Why did this go?", Status: artifact.StatusDraft,
 		}},
 	}
 }
@@ -62,10 +62,10 @@ func TestDiffMarksEveryComment(t *testing.T) {
 		"      1   package pkg",
 		"      2   ",
 		"      3 - func Read() error { return nil }",
-		"    <<< gone  question/draft",
+		"    <<< gone  draft",
 		"      3 + func Read(path string) error {",
 		"      4 + \treturn open(path)",
-		"    <<< wrap  major/ready",
+		"    <<< wrap  ready",
 		"      5 + }",
 		"",
 		"logo.png",
@@ -96,7 +96,7 @@ func TestDiffMarksAReplyOnItsThreadsLine(t *testing.T) {
 	}}
 
 	out := brief.Diff(diff.Parse([]byte(patch)), r, open)
-	if !strings.Contains(out, "      4 + \treturn open(path)\n    <<< wrap  major/ready\n    <<< reply  ready\n") {
+	if !strings.Contains(out, "      4 + \treturn open(path)\n    <<< wrap  ready\n    <<< reply  ready\n") {
 		t.Errorf("the anchorless reply is not marked under its thread's line:\n%s", out)
 	}
 }
@@ -112,7 +112,7 @@ func TestComment(t *testing.T) {
 	r.Comments[1].SkipReason = "out of scope"
 
 	wrapHead := lines(
-		"wrap  major/ready  pkg/read.go RIGHT 4",
+		"wrap  ready  pkg/read.go RIGHT 4",
 		"",
 		"  This drops the error.",
 		"",
@@ -130,7 +130,7 @@ func TestComment(t *testing.T) {
 		"",
 	)
 	goneHead := lines(
-		"gone  question/draft  pkg/read.go LEFT 3",
+		"gone  draft  pkg/read.go LEFT 3",
 		"",
 		"  Why did this go?",
 		"",
@@ -250,7 +250,7 @@ func TestOwed(t *testing.T) {
 	) ||
 		!strings.Contains(got, "    second-look comment add acme/widget#7 <<'JSON'\n") ||
 		!strings.HasSuffix(got, "\n\n"+strings.Repeat("=", 72)+"\n"+one+"\n") ||
-		strings.Contains(got, "wrap  major") {
+		strings.Contains(got, "wrap  ready") {
 		t.Errorf("one owed comment reads\n%s", got)
 	}
 }

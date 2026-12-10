@@ -17,5 +17,4 @@ body = "Why not strings.Split here? The loop reads the same bytes twice."
 in_reply_to = 4100000003
 thread_id = "PRRT_demo_split"
 origin = "claude"
-severity = "question"
 status = "draft"

@@ -117,7 +117,7 @@ func TestCommentAddHoldsEveryStagedCommentAsADraft(t *testing.T) {
 	seedDiff(t, dir)
 
 	batch := `{"comments":[{"id":"held","path":"testdata/fixture/sample.go","line":17,` +
-		`"side":"RIGHT","body":"wrap this","note":"","severity":"nit","status":"ready","origin":"me"}]}`
+		`"side":"RIGHT","body":"wrap this","note":"","status":"ready","origin":"me"}]}`
 
 	res := runCLIStdin(t, s, dir, batch, "comment", "add", "2")
 	if res.code != 0 {
@@ -153,7 +153,7 @@ func TestRestagingKeepsTheAuthorsSavedComment(t *testing.T) {
 	seedDiff(t, dir)
 
 	batch := `{"comments":[{"id":"held","path":"testdata/fixture/sample.go","line":17,` +
-		`"side":"RIGHT","body":"wrap this","note":"","severity":"nit","status":"ready"}]}`
+		`"side":"RIGHT","body":"wrap this","note":"","status":"ready"}]}`
 
 	if res := runCLIStdin(t, s, dir, batch, "comment", "add", "2"); res.code != 0 {
 		t.Fatalf("staging failed: %s", res.stderr)
@@ -199,7 +199,7 @@ func TestCommandsRefuse(t *testing.T) {
 
 	noCalls := func(c *ghcassette.Cassette) { c.Interactions = nil }
 	offTheEnd := `{"comments":[{"id":"off-the-end","path":"testdata/fixture/sample.go","line":993,` +
-		`"side":"RIGHT","body":"nope","note":"","severity":"nit","status":"ready"}]}`
+		`"side":"RIGHT","body":"nope","note":"","status":"ready"}]}`
 
 	for _, tc := range []refusal{
 		{

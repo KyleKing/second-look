@@ -100,7 +100,6 @@ type styles struct {
 	code       lipgloss.Style
 	promptNow  lipgloss.Style
 	promptPast lipgloss.Style
-	severity   map[string]lipgloss.Style
 }
 
 // terminalLook is what the terminal has said about itself: the color profile it
@@ -246,13 +245,6 @@ func newStyles(l terminalLook, iconSetting string) styles {
 		code:        base.Foreground(p.Sky).Background(ground(p.Surface0, theme.Surface)),
 		promptNow:   base.Foreground(accent(p)).Bold(true),
 		promptPast:  base.Foreground(p.Subtext0).Bold(true),
-		severity: map[string]lipgloss.Style{
-			"blocker": base.Foreground(p.Red).Bold(true),
-			"major":   base.Foreground(p.Peach).Bold(true),
-			"minor":   base.Foreground(p.Yellow),
-			"nit":     base.Foreground(p.Teal),
-			question:  base.Foreground(p.Sky),
-		},
 	}
 
 	switch {
@@ -314,14 +306,6 @@ func (s *styles) sixteen() {
 	s.row = lipgloss.NewStyle().Reverse(true)
 	s.band = s.row
 	s.span = lipgloss.NewStyle().Underline(true)
-}
-
-func (s styles) forSeverity(name string) lipgloss.Style {
-	if style, ok := s.severity[name]; ok {
-		return style
-	}
-
-	return s.subtitle
 }
 
 // statusGlyph distinguishes the comment states without color, since whether a

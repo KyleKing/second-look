@@ -268,11 +268,11 @@ func (m *Model) cardTitle(r row) lipgloss.Style {
 		return m.styles.rail
 	}
 
-	return m.styles.forSeverity(m.review.Comments[r.comment].Severity)
+	return m.styles.subtitle
 }
 
 // bodyFace is what a card's inner rows read in: notes and turns one step under
-// the prose, and a reply's head at the severity a card of its own would carry.
+// the prose.
 func (m *Model) bodyFace(r row) lipgloss.Style {
 	switch {
 	case r.kind == rowNote || r.kind == rowTurn:

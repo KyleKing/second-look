@@ -3,6 +3,7 @@ package artifact_test
 import (
 	"encoding/json"
 	"errors"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -31,7 +32,7 @@ func TestLocalFieldsNeverReachThePayload(t *testing.T) {
 
 	secret := "SHOULD-NEVER-POST"
 	c := ready("c1")
-	c.Note, c.Severity, c.SkipReason = secret, "blocker", secret
+	c.Note, c.SkipReason = secret, secret
 	c.Origin = secret
 
 	r := review(c)
@@ -163,7 +164,7 @@ func TestRoundTripPreservesLocalFields(t *testing.T) {
 	t.Parallel()
 
 	c := ready("c1")
-	c.Note, c.Severity = "go test ./vcs -run Parse => FAIL", "major"
+	c.Note = "go test ./vcs -run Parse => FAIL"
 	c.Origin = artifact.OriginMe
 
 	r := review(c)
@@ -182,8 +183,8 @@ func TestRoundTripPreservesLocalFields(t *testing.T) {
 		t.Errorf("top-level note = %q, want %q", got.Note, r.Note)
 	}
 	kept := got.Comments[0]
-	if kept.Note != c.Note || kept.Severity != "major" || kept.Origin != artifact.OriginMe {
-		t.Errorf("comment locals = %+v, want note, severity, and origin preserved", kept)
+	if kept.Note != c.Note || kept.Origin != artifact.OriginMe {
+		t.Errorf("comment locals = %+v, want note and origin preserved", kept)
 	}
 }
 
@@ -235,7 +236,7 @@ func TestValidateReportsEveryProblemAtOnce(t *testing.T) {
 	t.Parallel()
 
 	r := review(
-		artifact.Comment{ID: "c1", Body: "x", Status: "whenever", Severity: "extreme"},
+		artifact.Comment{ID: "c1", Body: "x", Status: "whenever"},
 		artifact.Comment{ID: "c2", InReplyTo: 5, Resolve: true, Status: artifact.StatusReady},
 	)
 
@@ -243,7 +244,7 @@ func TestValidateReportsEveryProblemAtOnce(t *testing.T) {
 	if err == nil {
 		t.Fatal("want an error")
 	}
-	for _, want := range []string{"status", "severity", "path", "line", "side", "thread_id"} {
+	for _, want := range []string{"status", "path", "line", "side", "thread_id"} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("err is missing %q: %v", want, err)
 		}
@@ -281,5 +282,33 @@ func TestStateRootRefusesWhatCannotNameADirectory(t *testing.T) {
 		if got, err := artifact.StateRoot(tc[0], tc[1], tc[2]); err == nil {
 			t.Errorf("%q yielded %q, want a refusal", tc, got)
 		}
+	}
+}
+
+func TestLoadDropsTheRemovedSeverityKey(t *testing.T) {
+	t.Parallel()
+
+	path := filepath.Join(t.TempDir(), artifact.Dir, "pr-42.toml")
+	if err := artifact.Save(path, review(ready("c1"))); err != nil {
+		t.Fatal(err)
+	}
+
+	data, err := os.ReadFile(path) //nolint:gosec // a test temp path
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	old := strings.Replace(string(data), "status = ", "severity = 'nit'\nstatus = ", 1)
+	if err := os.WriteFile(path, []byte(old), 0o600); err != nil { //nolint:gosec // a test temp path
+		t.Fatal(err)
+	}
+
+	got, err := artifact.Load(path)
+	if err != nil {
+		t.Fatalf("a file that still carries severity must load: %v", err)
+	}
+
+	if got.Comments[0].LegacySeverity != "" {
+		t.Errorf("severity survived the load: %+v", got.Comments[0])
 	}
 }

@@ -35,7 +35,7 @@ Answer each one with a turn rather than by rewriting the comment:
 
     second-look comment add ` + fmt.Sprintf("%s/%s#%d", r.Owner, r.Repo, r.Number) + ` <<'JSON'
     {"comments": [{"id": "<id>", "path": "...", "line": 0, "side": "RIGHT",
-      "body": "<the comment as it should now read>", "note": "", "severity": "...",
+      "body": "<the comment as it should now read>", "note": "",
       "status": "ready", "turn": [{"author": "<you>", "body": "<what you did>"}]}]}
     JSON
 

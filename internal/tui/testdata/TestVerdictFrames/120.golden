@@ -8,7 +8,7 @@
     15 +     lines, err := split(r)                                                                                   
          ╭─ ⤷ @bot-a · unresolved · 1 comment ───────────────────────────────────────── diff.go:15 ─╮
          │   wrap the error with the path                                                           │
-         │   ⤶ ◆ the agent · ◑ todo · question                                                      │
+         │   ⤶ ◆ the agent · ◑ todo                                                                 │
          │     will fix: wrap it with the path.                                                     │
          ╰─ i reply · r ready · t todo · x skip · R resolve · , react · za fold ────────────────────╯
    

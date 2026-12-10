@@ -170,6 +170,8 @@ func TestWorkHandedToAnAgentComesBackAsATurn(t *testing.T) {
 		t.Fatalf("comment add failed: %s%s", res.stdout, res.stderr)
 	}
 
+	requireSeverityWarned(t, res.stderr)
+
 	back, err := artifact.Load(path)
 	if err != nil {
 		t.Fatal(err)
@@ -235,5 +237,14 @@ func TestTheAgentRecordsItsOwnSession(t *testing.T) {
 	res = runCLI(t, s, dir, "show", "2", "--payload")
 	if strings.Contains(res.stdout, "abc-123") {
 		t.Errorf("the session id is in what would be posted:\n%s", res.stdout)
+	}
+}
+
+// requireSeverityWarned holds a batch that still carries severity to being accepted with a warning.
+func requireSeverityWarned(t *testing.T, stderr string) {
+	t.Helper()
+
+	if !strings.Contains(stderr, "severity is no longer kept") {
+		t.Errorf("the dropped severity key was not warned about: %q", stderr)
 	}
 }

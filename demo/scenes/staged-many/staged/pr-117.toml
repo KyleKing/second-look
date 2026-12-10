@@ -16,7 +16,6 @@ line = 41
 side = "RIGHT"
 body = "Nice: the second half of the check lands exactly where the first half promises it."
 anchor = "	if moved.Line == anchor.Line {"
-severity = "nit"
 status = "ready"
 
 [[comment]]
@@ -26,7 +25,6 @@ line = 58
 side = "RIGHT"
 body = "This names the invariant in one line, which is all it needed."
 anchor = "	return anchor.Intact()"
-severity = "nit"
 status = "ready"
 
 [[comment]]
@@ -36,5 +34,4 @@ line = 12
 side = "RIGHT"
 body = "Covers the drift case the old guard missed."
 anchor = "func TestAnchorKeepsAMovedLine(t *testing.T) {"
-severity = "nit"
 status = "ready"
