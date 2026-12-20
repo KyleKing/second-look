@@ -24,6 +24,7 @@ const shortHelp = `second-look — prepare a code review locally, then post it i
   second-look reviews              what is staged locally, in the store
   second-look gc                   drop reviews for merged or closed PRs, sweep caches
   second-look retro [<pr>]         what was staged against what posted, and what came of it
+  second-look lookback collect     what landed on main in a window, and what came of it
   second-look later                the comments set aside for after reviewing
   second-look status               one line of what the queue holds, for a prompt
   second-look journal              read the usage journal back: keys, waits, sittings
@@ -435,6 +436,23 @@ NAMING A PULL REQUEST
       nothing. --stale also drops a review that holds nothing postable -- only
       drafts, skips, and no body -- and has sat untouched for a month, which is
       a draft abandoned rather than work in progress.
+
+  second-look lookback collect [--since 7d] [--until now] [--author <name>]... [--repo owner/name]... [--json]
+      List the first-parent commits that landed on each repository's default
+      branch in the window, for repositories that commit to main without pull
+      requests. --since and --until take a span back from now (12h, 7d, 2w) or
+      a date (2026-12-13); the window is the last 7 days by default. --author
+      matches a substring of git's "Name <email>" and repeats; by default it is
+      your gh login, display name, and public email. --repo repeats and names
+      repositories gh repo-dashboard scanned; by default it is every scanned
+      repository owned by your login. Each commit carries its type and scope,
+      files and lines changed, and, when slop-strata is on PATH, its aftermath
+      (killed_7d, follow_up_fix, reworked_by). escapes lists the later commits
+      that reverted or repaired a listed commit: git finds reverts, fixes that
+      quote a SHA, and fixes in the same scope within 7 days, and slop-strata
+      adds the rest. Aftermath is cached by SHA under the user cache directory,
+      so a rerun analyzes only new commits. Without slop-strata the output says
+      so in notes and carries only the git escapes. Reads local git only.
 
   second-look retro [<pr>] [--since 30d] [--json]
       Set what an agent staged against what you posted, for every review in the

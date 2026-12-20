@@ -197,6 +197,7 @@ func run(ctx context.Context, args []string, stdin io.Reader, stdout io.Writer) 
 		"keys":     func() error { return keysCmd(args[1:], stdout) },
 		"gc":       func() error { return gcCmd(ctx, args[1:], stdout) },
 		"later":    func() error { return laterCmd(args[1:], stdout) },
+		"lookback": func() error { return lookbackCmd(ctx, args[1:], stdout) },
 		"retro":    func() error { return retroCmd(ctx, args[1:], stdout) },
 		"skill":    func() error { return skillCmd(args[1:], stdout) },
 	}
