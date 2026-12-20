@@ -149,6 +149,8 @@ proof: seen-running | tests-only | unverified    deploy-check: what to look at a
 Each phase is usable on its own.
 
 1. `collect` and the ledger, with the knobs, the cache by merge SHA, and slop-strata aftermath. Text output and `--json`. This alone replaces the gathering step of change-digest
+   - Shipped: commit mode (`second-look lookback collect`), which reads the first-parent commits of each repository's default branch from local git, keyed by SHA. Escapes come from reverts, fixes that quote a SHA, fixes in the same conventional-commit scope within seven days, and slop-strata's `reworked_by`. Aftermath is cached by SHA when its window is complete
+   - Left: pull request mode over GraphQL. It fills the same ledger with entries keyed by merge SHA, and adds `--label`, `--path`, and the PR-only fields (review rounds, CI, deploys)
 2. Grouping layers 1 to 3, the `group` verbs, and the TUI group list opening the existing review screen on a net diff with PR attribution
 3. Escape adapters: git and GitHub issues first, then Linear and Sentry
 4. Sessions, built in tk: the transcript index, the deterministic pass, and cached summaries, which Lookback then reads

@@ -111,8 +111,11 @@ second-look 10                       # review #10 in this repository
 second-look kyleking/second-look#10  # or any pull request, no clone needed
 second-look local                    # review your own unpushed change before it goes up
 second-look retro --since 30d        # what an agent staged against what you posted, and what the threads did
+second-look lookback collect         # the commits that landed on main this week, with the ones later reverted or repaired
 second-look later                    # the comments you set aside with J, and `later done <id>` once dealt with
 ```
+
+`lookback collect` reads local git for repositories that commit straight to main. It takes `--since` and `--until` (a span back from now such as `7d`, or a date), `--author` (default: your gh login, name, and public email), `--repo` (default: every repository gh-repo-dashboard scans that you own), and `--json` for the ledger. With [slop-strata](https://github.com/KyleKing/slop-strata) on PATH each commit also carries its aftermath, cached by SHA so a rerun analyzes only new commits. [docs/lookback.md](docs/lookback.md) has the design.
 
 `second-look local` takes a jj revset with `-r` or a git range with `--range`. Here it reads this repository's own commit 8cc3241, and `gc` asks gopls for the call graph around a function.
 
