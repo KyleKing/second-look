@@ -203,3 +203,54 @@ func Rank(out []Checkout, head string) {
 		return out[i].Path < out[j].Path
 	})
 }
+
+// Remote is a scanned repository named by its remote, with the clone best
+// placed to read it from.
+type Remote struct {
+	Name string
+	Path string
+}
+
+// Remotes is every repository the dashboard scanned, once per remote however
+// many clones and worktrees hold it, sorted by name. A directory with no
+// remote is left out, since nothing could name it.
+func Remotes(ctx context.Context, r Runner) ([]Remote, error) {
+	raw, err := r.Run(ctx, "--cli", "-depth", Depth)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", ErrNoDashboard, err)
+	}
+
+	var got fleet
+	if err := json.Unmarshal(raw, &got); err != nil {
+		return nil, fmt.Errorf("reading what gh repo-dashboard printed: %w", err)
+	}
+
+	byName := map[string][]Checkout{}
+	names := map[string]string{}
+
+	for i := range got.Repos {
+		one := &got.Repos[i]
+		if one.Remote == "" {
+			continue
+		}
+
+		key := strings.ToLower(one.Remote)
+		names[key] = one.Remote
+		byName[key] = append(byName[key], Checkout{Path: one.Path, Branch: one.Branch, Dirty: one.Dirty})
+	}
+
+	if len(byName) == 0 && len(got.Repos) > 0 {
+		return nil, ErrNoRemotes
+	}
+
+	out := make([]Remote, 0, len(byName))
+
+	for key, found := range byName {
+		Rank(found, "")
+		out = append(out, Remote{Name: names[key], Path: found[0].Path})
+	}
+
+	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
+
+	return out, nil
+}
