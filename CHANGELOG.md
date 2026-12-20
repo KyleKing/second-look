@@ -1,3 +1,11 @@
+## v0.66.0 (2026-12-20)
+
+### Feat
+
+- **lookback**: add lookback collect for commit mode
+- **lookback**: read first-parent commits with escapes and cached aftermath
+- **checkouts**: list every scanned remote
+
 ## v0.65.0 (2026-12-10)
 
 ### Feat
