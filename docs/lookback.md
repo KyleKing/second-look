@@ -6,7 +6,7 @@ Status: proposal. "Lookback" is a working name.
 
 Agents open and merge more than I can read one pull request at a time. From Dec 13 to 20, 1,313 pull requests merged across irm, hq, and account-manager. From Dec 17 00:00Z to Dec 18 14:03Z, 321 pull requests merged across irm, hq, and account-manager from me or the HQ bot, and at least 27 of them needed a revert, a repair, or a second pull request within a day. Reading those as 321 diffs is not possible, and reading none of them is how a blank Issues tab reached prod.
 
-I want to spend about an hour a week and come out knowing:
+I want to open it whenever I have time, read everything merged since my last review in at most an hour (a day's worth when throughput is high), and come out knowing:
 
 - what changed, grouped by the work it served, with the net code each group left behind
 - how each group fits the work before and after it, and what broke afterwards
@@ -74,7 +74,7 @@ ledger
   sessions[]: id, source, started, ended, active and wait time, summary path
 ```
 
-The knobs are flags on `collect`: `--since`, `--until`, `--author` (repeatable, bots included), `--repo`, `--path` glob, and `--label`. Defaults are the last seven days, me and the HQ bot (about 850 PRs from Dec 13 to 20), and the repositories gh-repo-dashboard finds, never a list kept in config. Repositories that land on main without PRs, like mine, get a commit mode: the ledger holds commits keyed by SHA, grouped by trailers and scope.
+The knobs are flags on `collect`: `--since`, `--until`, `--author` (repeatable, bots included), `--repo`, `--path` glob, and `--label`. `--since` defaults to the last review I marked done, so each sitting starts where the previous one stopped, and the other defaults are me and the HQ bot (about 850 PRs from Dec 13 to 20), and the repositories gh-repo-dashboard finds, never a list kept in config. Repositories that land on main without PRs, like mine, get a commit mode: the ledger holds commits keyed by SHA, grouped by trailers and scope.
 
 ### Grouping
 
@@ -150,6 +150,7 @@ Each phase is usable on its own.
 
 1. `collect` and the ledger, with the knobs, the cache by merge SHA, and slop-strata aftermath. Text output and `--json`. This alone replaces the gathering step of change-digest
    - Shipped: commit mode (`second-look lookback collect`), which reads the first-parent commits of each repository's default branch from local git, keyed by SHA. Escapes come from reverts, fixes that quote a SHA, fixes in the same conventional-commit scope within seven days, and slop-strata's `reworked_by`. Aftermath is cached by SHA when its window is complete
+   - Left: escapes on personal repositories narrow to a later fix commit, revert, or closed issue that touches the change's lines, because counting any rewrite made slop-strata 171 of 239 escapes. The window starts at the last review marked done
    - Left: pull request mode over GraphQL. It fills the same ledger with entries keyed by merge SHA, and adds `--label`, `--path`, and the PR-only fields (review rounds, CI, deploys)
 2. Grouping layers 1 to 3, the `group` verbs, and the TUI group list opening the existing review screen on a net diff with PR attribution
 3. Escape adapters: git and GitHub issues first, then Linear and Sentry
